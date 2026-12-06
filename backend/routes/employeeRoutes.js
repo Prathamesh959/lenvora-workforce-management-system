@@ -104,6 +104,20 @@ router.post(
           [employeeId, userId, phone, designation, joining_date, department_id],
         );
 
+        const currentYear = new Date().getFullYear();
+        const defaultLeaveBalances = [
+          [employeeResult.insertId, "CASUAL", currentYear, 12, 0],
+          [employeeResult.insertId, "SICK", currentYear, 8, 0],
+          [employeeResult.insertId, "PAID", currentYear, 15, 0],
+          [employeeResult.insertId, "UNPAID", currentYear, 30, 0],
+        ];
+        await connection.query(
+          `INSERT INTO leave_balances
+   (employee_id, leave_type, year, total_days, used_days)
+   VALUES ?`,
+          [defaultLeaveBalances],
+        );
+
         await connection.query(
           `INSERT INTO audit_logs
    (user_id, action, entity_type, entity_id, description)

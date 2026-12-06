@@ -10,7 +10,7 @@ const validate = require("../middleware/validate");
 router.post(
   "/",
   authMiddleware,
-  roleMiddleware("ADMIN", "HR", "MANAGER", "EMPLOYEE"),
+  roleMiddleware("HR", "MANAGER", "EMPLOYEE"),
   validate(createLeaveSchema),
   async (req, res) => {
     try {
@@ -292,9 +292,10 @@ router.patch(
       const leave = leaves[0];
 
       const [employee] = await connection.query(
-        `SELECT user_id
-   FROM employees
-   WHERE id = ?`,
+        `SELECT e.user_id, u.role
+   FROM employees e
+   JOIN users u ON e.user_id = u.id
+   WHERE e.id = ?`,
         [leave.employee_id],
       );
 
@@ -303,6 +304,30 @@ router.patch(
 
         return res.status(404).json({
           message: "Employee not found",
+        });
+      }
+
+      if (employee[0].user_id === reviewerId) {
+        await connection.rollback();
+
+        return res.status(403).json({
+          message: "You cannot approve your own leave request",
+        });
+      }
+
+      if (employee[0].role === "HR" && req.user.role !== "ADMIN") {
+        await connection.rollback();
+
+        return res.status(403).json({
+          message: "Only ADMIN can approve HR leave requests",
+        });
+      }
+
+      if (employee[0].role === "MANAGER" && req.user.role === "MANAGER") {
+        await connection.rollback();
+
+        return res.status(403).json({
+          message: "Managers cannot approve other Manager leave requests",
         });
       }
 
@@ -459,9 +484,10 @@ router.patch(
       const leave = leaves[0];
 
       const [employee] = await connection.query(
-        `SELECT user_id
-   FROM employees
-   WHERE id = ?`,
+        `SELECT e.user_id, u.role
+   FROM employees e
+   JOIN users u ON e.user_id = u.id
+   WHERE e.id = ?`,
         [leave.employee_id],
       );
 
@@ -470,6 +496,30 @@ router.patch(
 
         return res.status(404).json({
           message: "Employee not found",
+        });
+      }
+
+      if (employee[0].user_id === reviewerId) {
+        await connection.rollback();
+
+        return res.status(403).json({
+          message: "You cannot reject your own leave request",
+        });
+      }
+
+      if (employee[0].role === "HR" && req.user.role !== "ADMIN") {
+        await connection.rollback();
+
+        return res.status(403).json({
+          message: "Only ADMIN can reject HR leave requests",
+        });
+      }
+
+      if (employee[0].role === "MANAGER" && req.user.role === "MANAGER") {
+        await connection.rollback();
+
+        return res.status(403).json({
+          message: "Managers cannot reject other Manager leave requests",
         });
       }
       // 2. Only PENDING leaves can be rejected

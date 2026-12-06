@@ -1,0 +1,61 @@
+import { createContext, useContext, useState } from 'react';
+import { api } from '../services/api';
+
+const AuthContext = createContext(null);
+
+function readStoredUser() {
+  try {
+    const raw = localStorage.getItem('user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
+  const [user, setUser] = useState(readStoredUser);
+
+  async function login(email, password) {
+    const data = await api.post('/auth/login', { email, password });
+
+    const userData = {
+      userId: data.userId,
+      role: data.role,
+      email: email.trim().toLowerCase(),
+    };
+
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(userData));
+
+    setToken(data.token);
+    setUser(userData);
+
+    return userData;
+  }
+
+  function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+  }
+
+  const value = {
+    user,
+    token,
+    isAuthenticated: Boolean(token),
+    login,
+    logout,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used inside an AuthProvider');
+  }
+  return context;
+}
