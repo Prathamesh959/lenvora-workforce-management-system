@@ -47,7 +47,16 @@ router.post(
         });
       }
 
-      if (new Date(end_date) < new Date(start_date)) {
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+      if (start_date < today) {
+        return res.status(400).json({
+          message: "Start date cannot be in the past",
+        });
+      }
+
+      if (end_date < start_date) {
         return res.status(400).json({
           message: "End date cannot be before start date",
         });
@@ -60,12 +69,23 @@ router.post(
         [employeeId, leave_type, start_date, end_date, reason || null],
       );
 
+      const applicantRole = req.user.role;
+      let reviewerRoles = ["ADMIN", "HR", "MANAGER"];
+      if (applicantRole === "HR") {
+        reviewerRoles = ["ADMIN"];
+      } else if (applicantRole === "MANAGER") {
+        reviewerRoles = ["ADMIN", "HR"];
+      }
+
       const [reviewers] = await pool.query(
         `SELECT id
    FROM users
-   WHERE role IN ('ADMIN', 'HR', 'MANAGER')`,
+   WHERE role IN (?)
+     AND id != ?`,
+        [reviewerRoles, userId],
       );
 
+      const io = req.app.get("io");
       for (const reviewer of reviewers) {
         await pool.query(
           `INSERT INTO notifications
@@ -77,6 +97,13 @@ router.post(
             "A new leave request has been submitted for review.",
           ],
         );
+        if (io) {
+          io.to(`user_${reviewer.id}`).emit("notification:new", {
+            title: "New Leave Request",
+            message: "A new leave request has been submitted for review.",
+            type: "LEAVE",
+          });
+        }
       }
 
       return res.status(201).json({
@@ -196,11 +223,26 @@ router.get(
     ON e.user_id = u.id
 `;
 
+      const conditions = [];
       const params = [];
 
+      if (req.user.role === "HR") {
+        conditions.push("u.id != ?");
+        params.push(req.user.userId);
+        conditions.push("u.role IN ('MANAGER', 'EMPLOYEE')");
+      } else if (req.user.role === "MANAGER") {
+        conditions.push("u.id != ?");
+        params.push(req.user.userId);
+        conditions.push("u.role = 'EMPLOYEE'");
+      }
+
       if (status) {
-        query += ` WHERE l.status = ?`;
+        conditions.push("l.status = ?");
         params.push(status);
+      }
+
+      if (conditions.length > 0) {
+        query += ` WHERE ${conditions.join(" AND ")}`;
       }
 
       query += ` ORDER BY l.created_at DESC`;
@@ -425,6 +467,15 @@ router.patch(
       // 9. Everything succeeded
       await connection.commit();
 
+      const io = req.app.get("io");
+      if (io) {
+        io.to(`user_${employee[0].user_id}`).emit("notification:new", {
+          title: "Leave Approved",
+          message: "Your leave request has been approved.",
+          type: "LEAVE",
+        });
+      }
+
       return res.status(200).json({
         message: "Leave approved successfully",
         leaveDays,
@@ -567,6 +618,15 @@ router.patch(
 
       // 4. Commit
       await connection.commit();
+
+      const io = req.app.get("io");
+      if (io) {
+        io.to(`user_${employee[0].user_id}`).emit("notification:new", {
+          title: "Leave Rejected",
+          message: "Your leave request has been rejected.",
+          type: "LEAVE",
+        });
+      }
 
       return res.status(200).json({
         message: "Leave rejected successfully",

@@ -56,8 +56,7 @@ router.get(
    GROUP BY status`,
       );
 
-      const [recentPendingLeaves] = await pool.query(
-        `SELECT
+      let recentPendingQuery = `SELECT
     l.id,
     e.employee_id,
     u.name,
@@ -71,9 +70,19 @@ router.get(
      ON l.employee_id = e.id
    JOIN users u
      ON e.user_id = u.id
-   WHERE l.status = 'PENDING'
-   ORDER BY l.created_at DESC
-   LIMIT 5`,
+   WHERE l.status = 'PENDING'`;
+      const recentPendingParams = [];
+
+      if (req.user.role === "HR") {
+        recentPendingQuery += ` AND u.id != ? AND u.role IN ('MANAGER', 'EMPLOYEE')`;
+        recentPendingParams.push(req.user.userId);
+      }
+
+      recentPendingQuery += ` ORDER BY l.created_at DESC LIMIT 5`;
+
+      const [recentPendingLeaves] = await pool.query(
+        recentPendingQuery,
+        recentPendingParams,
       );
 
       const attendanceSummary = {

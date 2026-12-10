@@ -13,8 +13,28 @@ const io = new Server(server, {
   },
 });
 
+app.set("io", io);
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) {
+    return next(new Error("Authentication required"));
+  }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    socket.user = decoded;
+    return next();
+  } catch {
+    return next(new Error("Invalid or expired token"));
+  }
+});
+
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
+  const userId = socket.user?.userId;
+  if (userId) {
+    socket.join(`user_${userId}`);
+  }
+  console.log("User connected:", socket.id, "userId:", userId);
 
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
@@ -34,8 +54,14 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+  );
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization",
+  );
   if (req.method === "OPTIONS") {
     return res.sendStatus(200);
   }

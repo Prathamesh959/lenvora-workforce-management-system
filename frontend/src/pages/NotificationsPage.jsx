@@ -8,7 +8,9 @@ import {
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import StatusBadge from '../components/ui/StatusBadge';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { createSocketConnection } from '../services/socket';
 
 function formatDateTime(value) {
   if (!value) return '-';
@@ -24,6 +26,7 @@ function formatDateTime(value) {
 }
 
 export default function NotificationsPage() {
+  const { token } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,6 +51,17 @@ export default function NotificationsPage() {
     fetchNotifications();
   }, [fetchNotifications]);
 
+  useEffect(() => {
+    if (!token) return undefined;
+    const socket = createSocketConnection(token);
+    socket.on('notification:new', () => {
+      fetchNotifications();
+    });
+    return () => {
+      socket.disconnect();
+    };
+  }, [token, fetchNotifications]);
+
   async function handleMarkRead(id) {
     setMarkingId(id);
     setError('');
@@ -58,6 +72,7 @@ export default function NotificationsPage() {
           item.id === id ? { ...item, is_read: true } : item
         )
       );
+      window.dispatchEvent(new Event('notifications:updated'));
     } catch (err) {
       setError(err.message || 'Failed to mark notification as read.');
     } finally {
@@ -73,6 +88,7 @@ export default function NotificationsPage() {
       setNotifications((prev) =>
         prev.map((item) => ({ ...item, is_read: true }))
       );
+      window.dispatchEvent(new Event('notifications:updated'));
     } catch (err) {
       setError(err.message || 'Failed to mark all notifications as read.');
     } finally {

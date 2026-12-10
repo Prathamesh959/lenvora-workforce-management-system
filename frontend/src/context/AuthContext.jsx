@@ -1,5 +1,6 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import { api } from '../services/api';
+import { isTokenExpired } from '../utils/auth';
 
 const AuthContext = createContext(null);
 
@@ -16,7 +17,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [user, setUser] = useState(readStoredUser);
 
-  async function login(email, password) {
+  const login = useCallback(async (email, password) => {
     const data = await api.post('/auth/login', { email, password });
 
     const userData = {
@@ -32,19 +33,22 @@ export function AuthProvider({ children }) {
     setUser(userData);
 
     return userData;
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);
     setUser(null);
-  }
+  }, []);
+
+  const expired = Boolean(token) && isTokenExpired(token);
 
   const value = {
     user,
     token,
-    isAuthenticated: Boolean(token),
+    isAuthenticated: Boolean(token) && !expired,
+    isExpired: expired,
     login,
     logout,
   };

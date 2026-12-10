@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, Clock, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import lenvoraLogo from '../assets/lenvora-logo.svg';
 import { useAuth } from '../context/AuthContext';
 
@@ -8,6 +8,7 @@ export default function LoginPage() {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +20,8 @@ export default function LoginPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
+  const sessionExpired =
+    searchParams.get('expired') === '1' || Boolean(location.state?.expired);
   const from = location.state?.from?.pathname || '/dashboard';
 
   async function handleSubmit(event) {
@@ -69,6 +72,21 @@ export default function LoginPage() {
                 Enter your work email and password to access your account.
               </p>
             </div>
+
+            {sessionExpired && !error && (
+              <div
+                role="status"
+                className="mb-6 p-3.5 rounded bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5"
+              >
+                <Clock className="w-4 h-4 mt-0.5 shrink-0 text-amber-700" />
+                <div>
+                  <p className="font-semibold">Session expired</p>
+                  <p className="text-amber-800 mt-0.5">
+                    Your session has expired. Please sign in again to continue.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {error && (
               <div

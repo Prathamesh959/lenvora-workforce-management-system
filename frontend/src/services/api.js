@@ -18,10 +18,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Unwrap response data and normalize error messages
+// Unwrap response data, handle expired sessions on 401, and normalize error messages
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const isAuthRequest = requestUrl.includes('/auth/login');
+
+    if (status === 401 && !isAuthRequest) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.replace('/login?expired=1');
+      }
+    }
+
     const message =
       error.response?.data?.message || error.message || 'Request failed';
     return Promise.reject(new Error(message));
@@ -29,3 +41,4 @@ api.interceptors.response.use(
 );
 
 export { api };
+export default api;

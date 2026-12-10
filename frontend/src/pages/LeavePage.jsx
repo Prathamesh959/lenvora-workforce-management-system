@@ -18,6 +18,14 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 
+function getTodayLocal() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function formatDate(value) {
   if (!value) return '-';
   const date = new Date(value);
@@ -116,6 +124,12 @@ export default function LeavePage() {
   async function handleSubmitLeave(event) {
     event.preventDefault();
     setFormError('');
+
+    const today = getTodayLocal();
+    if (form.start_date < today) {
+      setFormError('Start date cannot be in the past.');
+      return;
+    }
 
     if (form.end_date < form.start_date) {
       setFormError('End date cannot be before start date.');
@@ -493,6 +507,7 @@ export default function LeavePage() {
                 id="leave-start"
                 type="date"
                 required
+                min={getTodayLocal()}
                 value={form.start_date}
                 onChange={(e) =>
                   setForm({ ...form, start_date: e.target.value })
@@ -512,6 +527,7 @@ export default function LeavePage() {
                 id="leave-end"
                 type="date"
                 required
+                min={form.start_date || getTodayLocal()}
                 value={form.end_date}
                 onChange={(e) => setForm({ ...form, end_date: e.target.value })}
                 className="w-full px-3 py-2 text-sm border border-[#e2e6ed] rounded focus:outline-none focus:ring-2 focus:ring-[#0f766e]"

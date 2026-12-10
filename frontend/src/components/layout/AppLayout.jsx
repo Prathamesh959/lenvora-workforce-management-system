@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Bell,
@@ -16,6 +16,7 @@ import {
 import lenvoraLogo from '../../assets/lenvora-logo.svg';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { createSocketConnection } from '../../services/socket';
 
 function getNavSections(role) {
   if (role === 'ADMIN' || role === 'HR') {
@@ -86,10 +87,11 @@ function getNavSections(role) {
 }
 
 export default function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [liveToast, setLiveToast] = useState(null);
 
   const sections = getNavSections(user?.role);
   const allItems = sections.flatMap((s) => s.items);
@@ -98,22 +100,53 @@ export default function AppLayout() {
   );
   const pageTitle = currentNav ? currentNav.label : 'Lenvora';
 
-  useEffect(() => {
-    let active = true;
+  const fetchUnreadCount = useCallback(() => {
     api
       .get('/leave/unread-count')
       .then((res) => {
-        if (active && typeof res?.unreadCount === 'number') {
+        if (typeof res?.unreadCount === 'number') {
           setUnreadCount(res.unreadCount);
         }
       })
       .catch(() => {
         // Ignore if unread count fails silently
       });
+  }, []);
+
+  useEffect(() => {
+    fetchUnreadCount();
+  }, [fetchUnreadCount, location.pathname]);
+
+  useEffect(() => {
+    window.addEventListener('notifications:updated', fetchUnreadCount);
     return () => {
-      active = false;
+      window.removeEventListener('notifications:updated', fetchUnreadCount);
     };
-  }, [location.pathname]);
+  }, [fetchUnreadCount]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+
+    const socket = createSocketConnection(token);
+
+    socket.on('notification:new', (payload) => {
+      setUnreadCount((prev) => prev + 1);
+      setLiveToast({
+        title: payload?.title || 'New Notification',
+        message: payload?.message || '',
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!liveToast) return undefined;
+    const timer = setTimeout(() => setLiveToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [liveToast]);
 
   return (
     <div className="min-h-screen bg-[#f9f9ff] text-[#111c2d] flex">
@@ -246,6 +279,34 @@ export default function AppLayout() {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {liveToast && (
+            <div
+              role="status"
+              className="mb-4 p-3.5 rounded bg-white border border-[#0f766e] shadow-sm flex items-start justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <Bell className="w-4 h-4 text-[#0f766e] mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-[#111c2d]">
+                    {liveToast.title}
+                  </p>
+                  {liveToast.message && (
+                    <p className="text-xs text-[#44474e] mt-0.5">
+                      {liveToast.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveToast(null)}
+                aria-label="Dismiss notification"
+                className="p-1 text-[#667085] hover:text-[#111c2d]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           <Outlet />
         </main>
 
