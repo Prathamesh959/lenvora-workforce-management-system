@@ -3,7 +3,7 @@ const router = express.Router();
 const pool = require("../config/db");
 const roleMiddleware = require("../middleware/roleMiddleware");
 const authMiddleware = require("../middleware/authMiddleware");
-const AppError = require("../utils/Apperror");
+const AppError = require("../utils/AppError");
 const {
   createEmployeeSchema,
   updateEmployeeSchema,

@@ -69,13 +69,26 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
-const port = 3000;
+const port = process.env.PORT || 3000;
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "EMS backend is running!",
-  });
+app.get("/api/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+
+    res.status(200).json({
+      status: "ok",
+      message: "EMS backend is running!",
+      database: "connected",
+    });
+  } catch (error) {
+    console.error("Database health check failed:", error.message);
+
+    res.status(503).json({
+      status: "error",
+      message: "Backend is running, but database connection failed",
+      database: "disconnected",
+    });
+  }
 });
 
 app.use("/api/employee", employeeRoutes);
@@ -177,6 +190,6 @@ app.post("/api/auth/login", validate(loginSchema), async (req, res) => {
 // );
 
 app.use(errorMiddleware);
-server.listen(port, async () => {
+server.listen(port, "0.0.0.0", () => {
   console.log(`Server is running on port ${port}`);
 });

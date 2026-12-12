@@ -6,7 +6,7 @@ const roleMiddleware = require("../middleware/roleMiddleware");
 const { createDepartmentSchema } = require("../schemas/departmentSchema");
 const { updateDepartmentSchema } = require("../schemas/departmentSchema");
 const validate = require("../middleware/validate");
-const AppError = require("../utils/Apperror");
+const AppError = require("../utils/AppError");
 router.get(
   "/",
   authMiddleware,
