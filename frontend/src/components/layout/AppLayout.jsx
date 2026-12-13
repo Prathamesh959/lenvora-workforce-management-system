@@ -86,6 +86,21 @@ function getNavSections(role) {
   ];
 }
 
+function getDisplayName(user) {
+  if (user?.name && user.name.trim()) {
+    return user.name.trim();
+  }
+  if (user?.email) {
+    const localPart = user.email.split('@')[0] || '';
+    const formatted = localPart
+      .replace(/[._-]+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    if (formatted) return formatted;
+  }
+  return 'Authenticated User';
+}
+
 export default function AppLayout() {
   const { user, token, logout } = useAuth();
   const location = useLocation();
@@ -225,7 +240,7 @@ export default function AppLayout() {
         <div className="p-4 border-t border-[#e2e6ed] bg-[#f7f8fa]">
           <div className="mb-3">
             <p className="text-xs font-semibold text-[#111c2d] truncate">
-              {user?.email || 'Authenticated User'}
+              {getDisplayName(user)}
             </p>
             <p className="text-[11px] font-medium text-[#0f766e] uppercase tracking-wide mt-0.5">
               {user?.role || 'USER'}
@@ -272,8 +287,8 @@ export default function AppLayout() {
                 </span>
               )}
             </Link>
-            <span className="hidden sm:inline-block text-xs text-[#667085] border-l border-[#e2e6ed] pl-3">
-              {user?.email}
+            <span className="hidden sm:inline-block text-xs font-medium text-[#111c2d] border-l border-[#e2e6ed] pl-3">
+              {getDisplayName(user)}
             </span>
           </div>
         </header>

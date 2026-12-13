@@ -171,6 +171,7 @@ app.post("/api/auth/login", validate(loginSchema), async (req, res) => {
     res.status(200).json({
       message: "Login successful",
       userId: existingUser[0].id,
+      name: existingUser[0].name,
       role: existingUser[0].role,
       token,
     });

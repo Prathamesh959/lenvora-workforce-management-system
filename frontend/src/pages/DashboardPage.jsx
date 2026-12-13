@@ -310,9 +310,10 @@ export default function DashboardPage() {
   const activeEmployeesCount = summary?.activeEmployees ?? 0;
   const todayAttendanceCount = summary?.todayAttendance ?? 0;
   const presentTodayCount = summary?.attendanceSummary?.PRESENT ?? 0;
-  const lateHalfCount =
-    (summary?.attendanceSummary?.LATE ?? 0) +
-    (summary?.attendanceSummary?.HALF_DAY ?? 0);
+  const lateCount = summary?.attendanceSummary?.LATE ?? 0;
+  const halfDayCount = summary?.attendanceSummary?.HALF_DAY ?? 0;
+  const lateHalfCount = lateCount + halfDayCount;
+  const totalPresentCount = presentTodayCount + lateHalfCount;
   const absentCount = summary?.attendanceSummary?.ABSENT ?? 0;
   const notCheckedInCount = Math.max(
     0,
@@ -322,6 +323,9 @@ export default function DashboardPage() {
   const denominator = activeEmployeesCount > 0 ? activeEmployeesCount : 1;
   const presentPct = activeEmployeesCount > 0
     ? ((presentTodayCount / denominator) * 100).toFixed(1)
+    : '0.0';
+  const totalPresentPct = activeEmployeesCount > 0
+    ? ((totalPresentCount / denominator) * 100).toFixed(1)
     : '0.0';
   const lateHalfPct = activeEmployeesCount > 0
     ? ((lateHalfCount / denominator) * 100).toFixed(1)
@@ -407,8 +411,12 @@ export default function DashboardPage() {
             />
             <StatCard
               label="Present Today"
-              value={summary.attendanceSummary?.PRESENT ?? 0}
-              subtext={`${todayAttendanceCount} total logs today`}
+              value={totalPresentCount}
+              subtext={
+                lateHalfCount > 0
+                  ? `${presentTodayCount} on-time · ${lateHalfCount} late/half day`
+                  : `${todayAttendanceCount} total logs today`
+              }
               icon={UserCheck}
             />
             <StatCard
@@ -486,7 +494,7 @@ export default function DashboardPage() {
                     Headcount Fulfillment
                   </span>
                   <span className="font-semibold text-[#0f766e]">
-                    {presentPct}% Present
+                    {totalPresentPct}% Present
                   </span>
                 </div>
 
@@ -496,7 +504,7 @@ export default function DashboardPage() {
                       <div
                         style={{ width: `${presentPct}%` }}
                         className="h-full bg-[#0f766e]"
-                        title={`Present: ${presentTodayCount}`}
+                        title={`On-Time: ${presentTodayCount}`}
                       />
                       <div
                         style={{ width: `${lateHalfPct}%` }}
@@ -517,7 +525,7 @@ export default function DashboardPage() {
                     <span className="w-2.5 h-2.5 rounded-xs bg-[#0f766e]" />
                     <span>
                       <strong className="text-[#111c2d]">{presentTodayCount}</strong>{' '}
-                      Present ({presentPct}%)
+                      On-Time ({presentPct}%)
                     </span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">

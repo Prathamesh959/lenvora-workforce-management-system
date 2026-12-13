@@ -2,14 +2,14 @@ import { useState } from 'react';
 
 /**
  * Interactive card deck inspired by Componentry's OrbitCardStack.
- * Collapses into a tight angled stack at rest, fans outward on hover,
- * and lifts the hovered/active card above the rest.
+ * Shows a fanned interactive deck on desktop (lg+) and a clean 1/2-column
+ * responsive grid on mobile and tablet viewports.
  */
 export default function OrbitCardStack({
   items = [],
   defaultActiveIndex = 0,
-  spread = 168,
-  lift = 34,
+  spread = 175,
+  lift = 30,
   onActiveChange,
 }) {
   const [activeIndex, setActiveIndex] = useState(defaultActiveIndex);
@@ -26,9 +26,9 @@ export default function OrbitCardStack({
 
   return (
     <div className="w-full">
-      {/* Desktop / Tablet: Interactive Fanned Orbit Stack */}
+      {/* Desktop (lg+): Interactive Fanned Orbit Stack */}
       <div
-        className="hidden md:flex relative w-full h-[380px] items-center justify-center select-none"
+        className="hidden lg:flex relative w-full h-[350px] items-center justify-center select-none"
         onMouseEnter={() => setIsDeckHovered(true)}
         onMouseLeave={() => {
           setIsDeckHovered(false);
@@ -40,7 +40,6 @@ export default function OrbitCardStack({
           const isHovered = hoveredIndex === idx;
           const isActive = activeIndex === idx;
 
-          // Collapsed stack: tight offset + gentle fan angle; Expanded: wide spread
           const translateX = isDeckHovered
             ? offsetFromCenter * spread
             : offsetFromCenter * 22;
@@ -90,7 +89,7 @@ export default function OrbitCardStack({
                 transition:
                   'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease-out, border-color 200ms ease-out',
               }}
-              className={`absolute w-[280px] lg:w-[300px] h-[270px] rounded-[12px] border p-6 flex flex-col justify-start cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3] ${
+              className={`absolute w-[250px] xl:w-[290px] h-[270px] rounded-[12px] border p-5 xl:p-6 flex flex-col justify-start cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3] ${
                 isHovered || isActive
                   ? 'border-[#013626]/60 shadow-[0_20px_40px_-14px_rgba(1,54,38,0.18)]'
                   : 'border-[#D8D5CE] shadow-[0_8px_20px_-8px_rgba(28,28,24,0.10)]'
@@ -107,10 +106,10 @@ export default function OrbitCardStack({
                     </span>
                   )}
                 </div>
-                <h3 className="text-[20px] leading-[26px] tracking-[-0.2px] font-semibold text-[#1C1C18]">
+                <h3 className="text-[19px] xl:text-[20px] leading-[25px] xl:leading-[26px] tracking-[-0.2px] font-semibold text-[#1C1C18]">
                   {item.title}
                 </h3>
-                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                <p className="text-[14px] xl:text-[15px] leading-[21px] xl:leading-[22px] text-[#414944] text-pretty">
                   {item.desc}
                 </p>
               </div>
@@ -119,13 +118,13 @@ export default function OrbitCardStack({
         })}
       </div>
 
-      {/* Mobile: Clean Stacked Cards */}
-      <div className="grid grid-cols-1 gap-4 md:hidden">
+      {/* Mobile & Tablet (< lg): Clean 1-col / 2-col Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
         {items.map((item, idx) => (
           <article
             key={item.stage || idx}
             style={{ backgroundColor: item.surface || '#FFFFFF' }}
-            className="text-left rounded-[12px] border border-[#D8D5CE] p-6 flex flex-col gap-3 shadow-[0_1px_2px_rgba(28,28,24,0.04)]"
+            className="text-left rounded-[12px] border border-[#D8D5CE] p-5 sm:p-6 flex flex-col gap-3 shadow-[0_1px_2px_rgba(28,28,24,0.04)]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-ll-mono text-[13px] text-[#013626] font-medium">
@@ -137,10 +136,12 @@ export default function OrbitCardStack({
                 </span>
               )}
             </div>
-            <h3 className="text-[20px] leading-[26px] font-semibold text-[#1C1C18]">
+            <h3 className="text-[18px] sm:text-[20px] leading-[24px] sm:leading-[26px] font-semibold text-[#1C1C18]">
               {item.title}
             </h3>
-            <p className="text-[15px] leading-[22px] text-[#414944]">{item.desc}</p>
+            <p className="text-[14px] sm:text-[15px] leading-[21px] sm:leading-[22px] text-[#414944]">
+              {item.desc}
+            </p>
           </article>
         ))}
       </div>

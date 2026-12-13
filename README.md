@@ -10,15 +10,13 @@ A full-stack workforce management system for organizing employees, departments, 
 
 ## Screenshots
 
-> Add your screenshots to `docs/screenshots/` and update the image paths below.
-
-| Landing Page | Dashboard |
+| Dashboard | Employees |
 | --- | --- |
-| ![Landing Page](docs/screenshots/landing-page.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Employees](docs/screenshots/employees.png) |
 
-| Employees & Departments | Attendance & Leave |
+| Attendance | Leave Management |
 | --- | --- |
-| ![Employees](docs/screenshots/employees.png) | ![Leave Management](docs/screenshots/leave.png) |
+| ![Attendance](docs/screenshots/attendance.png) | ![Leave Management](docs/screenshots/leave.png) |
 
 ---
 

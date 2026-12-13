@@ -22,6 +22,7 @@ export function AuthProvider({ children }) {
 
     const userData = {
       userId: data.userId,
+      name: data.name || '',
       role: data.role,
       email: email.trim().toLowerCase(),
     };

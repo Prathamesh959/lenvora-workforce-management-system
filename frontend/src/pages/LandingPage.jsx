@@ -546,10 +546,10 @@ export default function LandingPage() {
   const sectionRoleMeta = ROLE_META[sectionRole];
 
   return (
-    <div className="lenvora-landing min-h-screen flex flex-col bg-[#FCF9F3] text-[#1C1C18] antialiased selection:bg-[#D0E4D8] selection:text-[#1C1C18]">
+    <div className="lenvora-landing min-h-screen flex flex-col bg-[#FCF9F3] text-[#1C1C18] antialiased overflow-x-clip selection:bg-[#D0E4D8] selection:text-[#1C1C18]">
       {/* Top Navigation Header */}
       <header className="sticky top-0 z-40 bg-[#FCF9F3] border-b border-[#D8D5CE]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a
             href="#top"
             className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] rounded-[4px]"
@@ -624,13 +624,6 @@ export default function LandingPage() {
           >
             <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
               <a
-                href="#workspace-preview"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[14px] leading-[20px] font-medium text-[#1C1C18] hover:text-[#013626]"
-              >
-                Product
-              </a>
-              <a
                 href="#features"
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2 text-[14px] leading-[20px] font-medium text-[#1C1C18] hover:text-[#013626]"
@@ -667,8 +660,8 @@ export default function LandingPage() {
 
       <main id="top" className="flex-1">
         {/* Opening Experience: Hero */}
-        <section className="pt-16 pb-12 md:pt-24 md:pb-16">
-          <div className="max-w-7xl mx-auto px-6">
+        <section className="pt-12 pb-10 sm:pt-16 sm:pb-12 md:pt-24 md:pb-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="max-w-3xl flex flex-col gap-6">
               <h1 className="text-[32px] leading-[38px] tracking-[-0.8px] md:text-[56px] md:leading-[62px] md:tracking-[-1.4px] font-semibold text-[#1C1C18] text-balance">
                 Your workforce.{" "}
@@ -686,7 +679,13 @@ export default function LandingPage() {
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <a
                   href="#workspace-preview"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#013626] text-white text-[14px] leading-[20px] font-medium transition-colors duration-150 hover:bg-[#1E4D3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3]"
+                  className="hidden md:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#013626] text-white text-[14px] leading-[20px] font-medium transition-colors duration-150 hover:bg-[#1E4D3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3]"
+                >
+                  Explore Lenvora
+                </a>
+                <a
+                  href="#features"
+                  className="md:hidden inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#013626] text-white text-[14px] leading-[20px] font-medium transition-colors duration-150 hover:bg-[#1E4D3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3]"
                 >
                   Explore Lenvora
                 </a>
@@ -701,9 +700,9 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Centrepiece: Interactive Lenvora Application Workspace */}
-        <section id="workspace-preview" className="pb-[96px] scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-4">
+        {/* Centrepiece: Interactive Lenvora Application Workspace (desktop/tablet only) */}
+        <section id="workspace-preview" className="hidden md:block pb-[96px] scroll-mt-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col gap-4">
             {/* Subtle Label & Workspace Controls Header */}
             <div className="flex items-center gap-2">
               <span
@@ -790,7 +789,7 @@ export default function LandingPage() {
               </div>
 
               {/* Workspace Body: Sidebar + Main Content */}
-              <div className="flex flex-col lg:flex-row min-h-[620px]">
+              <div className="flex flex-col lg:flex-row lg:min-h-[620px]">
                 {sidebarOpen && (
                   <aside
                     id="workspace-sidebar"
@@ -864,7 +863,7 @@ export default function LandingPage() {
                 {/* Main Application Viewport */}
                 <div
                   key={`${activeModule}-${activeRole}`}
-                  className="flex-1 p-6 bg-white panel-enter"
+                  className="flex-1 p-4 sm:p-6 bg-white panel-enter min-w-0"
                 >
                   {activeModule === "dashboard" && (
                     <div className="flex flex-col gap-6">
@@ -1181,20 +1180,20 @@ export default function LandingPage() {
                             details.
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                           <input
                             type="search"
                             value={empSearch}
                             onChange={(e) => setEmpSearch(e.target.value)}
                             placeholder="Search name or ID..."
                             aria-label="Search employees"
-                            className="rounded-[6px] border border-[#D8D5CE] bg-white px-3 py-1.5 text-[13px] text-[#1C1C18] focus:border-[#013626] focus:outline-none focus:ring-1 focus:ring-[#013626]"
+                            className="w-full sm:w-auto rounded-[6px] border border-[#D8D5CE] bg-white px-3 py-1.5 text-[13px] text-[#1C1C18] focus:border-[#013626] focus:outline-none focus:ring-1 focus:ring-[#013626]"
                           />
                           <select
                             aria-label="Filter by department"
                             value={empDeptFilter}
                             onChange={(e) => setEmpDeptFilter(e.target.value)}
-                            className="rounded-[6px] border border-[#D8D5CE] bg-white px-3 py-1.5 text-[13px] text-[#1C1C18] focus:border-[#013626] focus:outline-none focus:ring-1 focus:ring-[#013626]"
+                            className="w-full sm:w-auto rounded-[6px] border border-[#D8D5CE] bg-white px-3 py-1.5 text-[13px] text-[#1C1C18] focus:border-[#013626] focus:outline-none focus:ring-1 focus:ring-[#013626]"
                           >
                             <option value="All">All departments</option>
                             {INITIAL_DEPARTMENTS.map((d) => (
@@ -1711,9 +1710,9 @@ export default function LandingPage() {
         {/* Modern Interactive Storytelling Sections */}
         <section
           id="features"
-          className="py-16 border-t border-[#D8D5CE] bg-[#F6F3ED] scroll-mt-16"
+          className="py-12 sm:py-16 border-t border-[#D8D5CE] bg-[#F6F3ED] scroll-mt-16"
         >
-          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col gap-12 sm:gap-16">
             <div className="max-w-2xl flex flex-col gap-2">
               <h2 className="text-[28px] leading-[34px] tracking-[-0.5px] md:text-[36px] md:leading-[42px] md:tracking-[-0.8px] font-semibold text-[#1C1C18] text-balance">
                 Built around{" "}
@@ -1889,7 +1888,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <div className="lg:col-span-7">
-                <div className="rounded-[12px] border border-[#D8D5CE] bg-white overflow-hidden">
+                <div className="rounded-[12px] border border-[#D8D5CE] bg-white overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
@@ -2090,9 +2089,9 @@ export default function LandingPage() {
         {/* How It Works: Four-Stage Orbit Card Stack */}
         <section
           id="how-it-works"
-          className="py-16 border-t border-[#D8D5CE] bg-[#FCF9F3] scroll-mt-16 overflow-x-clip"
+          className="py-12 sm:py-16 border-t border-[#D8D5CE] bg-[#FCF9F3] scroll-mt-16 overflow-x-clip"
         >
-          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col gap-6">
             <div className="max-w-2xl flex flex-col gap-2">
               <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
                 How it works
@@ -2105,7 +2104,7 @@ export default function LandingPage() {
             <OrbitCardStack
               items={HOW_IT_WORKS_STAGES}
               defaultActiveIndex={0}
-              spread={195}
+              spread={175}
               lift={30}
             />
           </div>
@@ -2114,9 +2113,9 @@ export default function LandingPage() {
         {/* Dedicated Role-Based Experience Section */}
         <section
           id="roles"
-          className="py-16 border-t border-[#D8D5CE] bg-[#F6F3ED] scroll-mt-16"
+          className="py-12 sm:py-16 border-t border-[#D8D5CE] bg-[#F6F3ED] scroll-mt-16"
         >
-          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col gap-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div className="max-w-2xl flex flex-col gap-2">
                 <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
@@ -2145,7 +2144,7 @@ export default function LandingPage() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setSectionRole(role)}
-                      className={`px-4 py-2 rounded-[4px] text-[13px] leading-[18px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] ${
+                      className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-[4px] text-[13px] leading-[18px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] ${
                         isActive
                           ? "bg-white text-[#1C1C18] border border-[#D8D5CE]"
                           : "text-[#414944] border border-transparent hover:text-[#1C1C18]"
@@ -2186,7 +2185,7 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  <div className="pt-2">
+                  <div className="hidden md:block pt-2">
                     <button
                       type="button"
                       onClick={() => handleSyncRoleToWorkspace(sectionRole)}
@@ -2241,9 +2240,9 @@ export default function LandingPage() {
         {/* About & Final CTA */}
         <section
           id="about"
-          className="py-[96px] border-t border-[#D8D5CE] bg-[#FCF9F3] scroll-mt-16"
+          className="py-14 sm:py-[96px] border-t border-[#D8D5CE] bg-[#FCF9F3] scroll-mt-16"
         >
-          <div className="max-w-7xl mx-auto px-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="max-w-2xl flex flex-col gap-6">
               <h2 className="text-[28px] leading-[34px] tracking-[-0.5px] md:text-[36px] md:leading-[42px] md:tracking-[-0.8px] font-semibold text-[#1C1C18] text-balance">
                 A clearer way to manage{" "}
@@ -2273,7 +2272,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-[#D8D5CE] bg-[#F6F3ED] py-8">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <a
             href="#top"
             className="inline-flex items-center"

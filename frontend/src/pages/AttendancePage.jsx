@@ -154,10 +154,11 @@ export default function AttendancePage() {
     });
   }, [activeRecords, search, statusFilter]);
 
-  const presentCount = activeRecords.filter((r) => r.status === 'PRESENT').length;
+  const onTimeCount = activeRecords.filter((r) => r.status === 'PRESENT').length;
   const lateOrHalfCount = activeRecords.filter(
     (r) => r.status === 'LATE' || r.status === 'HALF_DAY'
   ).length;
+  const presentCount = onTimeCount + lateOrHalfCount;
   const absentCount = activeRecords.filter((r) => r.status === 'ABSENT').length;
 
   const teamColumns = [
@@ -285,7 +286,11 @@ export default function AttendancePage() {
         <StatCard
           label="Present"
           value={presentCount}
-          subtext="Marked present"
+          subtext={
+            lateOrHalfCount > 0
+              ? `${onTimeCount} on-time · ${lateOrHalfCount} late/half day`
+              : 'Marked present'
+          }
           icon={CheckCircle2}
         />
         <StatCard
