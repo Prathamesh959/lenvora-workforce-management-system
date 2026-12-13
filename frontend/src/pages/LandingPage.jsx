@@ -1,426 +1,663 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  ArrowRight,
-  BadgeCheck,
   Bell,
-  Calendar,
+  Building2,
   CalendarCheck,
-  ChevronDown,
+  Check,
+  Clock,
   History,
   LayoutDashboard,
   Menu,
-  Network,
-  Share2,
-  ShieldCheck,
-  User,
-  UserCog,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCcw,
   Users,
   X,
-} from 'lucide-react';
-import lenvoraLogo from '../assets/lenvora-logo.svg';
-import { useAuth } from '../context/AuthContext';
-import './LandingPage.css';
+} from "lucide-react";
+import lenvoraLogo from "../assets/lenvora-logo.svg";
+import OrbitCardStack from "../components/ui/OrbitCardStack";
+import TextRepel from "../components/ui/TextRepel";
+import { useAuth } from "../context/AuthContext";
+import "./LandingPage.css";
 
-const PREVIEW_TABS = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'departments', label: 'Departments', icon: Network },
-  { key: 'employees', label: 'Employees', icon: BadgeCheck },
-  { key: 'attendance', label: 'Attendance', icon: CalendarCheck },
-  { key: 'leave', label: 'Leave', icon: Calendar },
-  { key: 'notifications', label: 'Notifications', icon: Bell },
-  { key: 'audit', label: 'Audit Logs', icon: History },
-];
-
-const HERO_ROLES = ['Admin', 'HR', 'Manager', 'Employee'];
-
-const MODULE_PREVIEW_DATA = {
-  departments: {
-    title: 'Departments',
-    subtitle: 'People organized by department in one place',
-    rows: [
-      { primary: 'Operations', secondary: 'Department lead: Elena Vance', meta: 'Active' },
-      { primary: 'Engineering', secondary: 'Department lead: Marcus Chen', meta: 'Active' },
-      { primary: 'Finance', secondary: 'Department lead: Priya Nair', meta: 'Active' },
-      { primary: 'People', secondary: 'Department lead: David Okafor', meta: 'Active' },
-    ],
-  },
-  employees: {
-    title: 'Employees',
-    subtitle: 'Employee records accessible to appropriate roles',
-    rows: [
-      { primary: 'Elena Vance', secondary: 'Operations', meta: 'Record active' },
-      { primary: 'Marcus Chen', secondary: 'Engineering', meta: 'Record active' },
-      { primary: 'Priya Nair', secondary: 'Finance', meta: 'Record active' },
-      { primary: 'David Okafor', secondary: 'People', meta: 'Record active' },
-    ],
-  },
-  attendance: {
-    title: 'Attendance',
-    subtitle: 'Attendance records and status visibility',
-    rows: [
-      { primary: 'Elena Vance', secondary: 'Operations', meta: 'Present · 08:54' },
-      { primary: 'Marcus Chen', secondary: 'Engineering', meta: 'Present · 09:05' },
-      { primary: 'Priya Nair', secondary: 'Finance', meta: 'On leave' },
-      { primary: 'David Okafor', secondary: 'People', meta: 'Present · 09:12' },
-    ],
-  },
-  leave: {
-    title: 'Leave',
-    subtitle: 'Leave requests and approval status',
-    rows: [
-      { primary: 'Hannah Brooks', secondary: 'Annual leave · Dec 18 to Dec 20', meta: 'Pending' },
-      { primary: 'Priya Nair', secondary: 'Annual leave · Dec 11 to Dec 12', meta: 'Approved' },
-      { primary: 'Liam Patel', secondary: 'Sick leave · Dec 09', meta: 'Approved' },
-    ],
-  },
-  notifications: {
-    title: 'Notifications',
-    subtitle: 'Important workspace updates',
-    rows: [
-      { primary: 'Leave request submitted', secondary: 'Hannah Brooks · Operations', meta: '09:18' },
-      { primary: 'Attendance status updated', secondary: 'Marcus Chen · Engineering', meta: '09:05' },
-      { primary: 'Department record updated', secondary: 'People · HR view', meta: '08:40' },
-    ],
-  },
-  audit: {
-    title: 'Audit Logs',
-    subtitle: 'Retained record of recorded activity',
-    rows: [
-      { primary: 'Leave status updated', secondary: 'Actor: HR · Target: Priya Nair', meta: '08:45' },
-      { primary: 'Department record updated', secondary: 'Actor: Admin · Target: People', meta: '08:40' },
-      { primary: 'Employee record viewed', secondary: 'Actor: Manager · Target: Engineering', meta: '08:22' },
-    ],
-  },
-};
-
-const FEATURE_EMPLOYEES = [
-  { initials: 'EV', name: 'Elena Vance', dept: 'Operations', highlight: true },
-  { initials: 'MC', name: 'Marcus Chen', dept: 'Engineering', highlight: false },
-  { initials: 'PN', name: 'Priya Nair', dept: 'Finance', highlight: false },
-];
-
-const DEPT_FILTERS = ['All', 'Operations', 'Engineering', 'Finance'];
-
-const STACK_ITEMS = [
+const INITIAL_EMPLOYEES = [
   {
-    icon: Bell,
-    title: 'Leave request submitted by Hannah Brooks',
-    meta: 'Operations · Pending review',
-    time: '09:18',
+    id: "EMP-1001",
+    name: "Hannah Sato",
+    role: "Workspace Administrator",
+    dept: "Operations",
+    mode: "On-site",
+    status: "Present",
+    checkIn: "08:42 AM",
+    email: "hannah.sato@lenvora.example",
+    manager: "Executive Board",
   },
   {
-    icon: History,
-    title: 'Department record updated by HR',
-    meta: 'Audit Logs · People department',
-    time: '08:40',
+    id: "EMP-1014",
+    name: "Clara Lindqvist",
+    role: "Engineering Lead",
+    dept: "Engineering",
+    mode: "On-site",
+    status: "Present",
+    checkIn: "08:54 AM",
+    email: "clara.lindqvist@lenvora.example",
+    manager: "Hannah Sato",
   },
   {
-    icon: CalendarCheck,
-    title: 'Attendance status recorded for Marcus Chen',
-    meta: 'Engineering · Present',
-    time: '09:05',
+    id: "EMP-1022",
+    name: "Devon Brooks",
+    role: "Operations Manager",
+    dept: "Operations",
+    mode: "Remote",
+    status: "Remote",
+    checkIn: "09:02 AM",
+    email: "devon.brooks@lenvora.example",
+    manager: "Hannah Sato",
+  },
+  {
+    id: "EMP-1028",
+    name: "Priya Nair",
+    role: "HR Lead",
+    dept: "People & HR",
+    mode: "On-site",
+    status: "Present",
+    checkIn: "08:49 AM",
+    email: "priya.nair@lenvora.example",
+    manager: "Hannah Sato",
+  },
+  {
+    id: "EMP-1035",
+    name: "Mateo Alvarez",
+    role: "Design Lead",
+    dept: "Product Design",
+    mode: "Remote",
+    status: "Remote",
+    checkIn: "09:10 AM",
+    email: "mateo.alvarez@lenvora.example",
+    manager: "Hannah Sato",
+  },
+  {
+    id: "EMP-1042",
+    name: "Marcus Thorne",
+    role: "Backend Engineer",
+    dept: "Engineering",
+    mode: "On-site",
+    status: "On Leave",
+    checkIn: "Approved Leave",
+    email: "marcus.thorne@lenvora.example",
+    manager: "Clara Lindqvist",
+  },
+  {
+    id: "EMP-1051",
+    name: "Nadia Okafor",
+    role: "Product Designer",
+    dept: "Product Design",
+    mode: "On-site",
+    status: "Present",
+    checkIn: "09:05 AM",
+    email: "nadia.okafor@lenvora.example",
+    manager: "Mateo Alvarez",
+  },
+  {
+    id: "EMP-1063",
+    name: "Lucas Weber",
+    role: "Finance Analyst",
+    dept: "Finance",
+    mode: "On-site",
+    status: "Absent",
+    checkIn: "Not checked in",
+    email: "lucas.weber@lenvora.example",
+    manager: "Hannah Sato",
   },
 ];
 
-const CIRCUIT_INFO = {
-  people: {
-    text: 'People & Departments: Employee records and department organization anchor attendance and leave workflows.',
-    tag: 'Connected to Attendance & Leave',
+const INITIAL_DEPARTMENTS = [
+  {
+    name: "Engineering",
+    lead: "Clara Lindqvist",
+    count: 18,
+    ratio: 37,
+    present: 16,
+    leave: 2,
   },
-  attendance: {
-    text: 'Attendance: Daily attendance status updates from employee records and feeds notifications and audit logs.',
-    tag: 'Connected to People & Activity',
+  {
+    name: "Operations",
+    lead: "Devon Brooks",
+    count: 12,
+    ratio: 25,
+    present: 11,
+    leave: 1,
   },
-  leave: {
-    text: 'Leave: Employee leave requests follow department review chains and record every decision in the activity trail.',
-    tag: 'Connected to People & Activity',
+  {
+    name: "Product Design",
+    lead: "Mateo Alvarez",
+    count: 8,
+    ratio: 17,
+    present: 8,
+    leave: 0,
   },
-  activity: {
-    text: 'Notifications & Logs: Attendance changes and leave decisions trigger team notifications and append to audit logs.',
-    tag: 'Connected to Attendance & Leave',
+  {
+    name: "People & HR",
+    lead: "Priya Nair",
+    count: 6,
+    ratio: 12,
+    present: 6,
+    leave: 0,
   },
-};
+  {
+    name: "Finance",
+    lead: "Hannah Sato",
+    count: 4,
+    ratio: 9,
+    present: 3,
+    leave: 0,
+  },
+];
 
-const ROLE_DETAILS = {
+const INITIAL_LEAVES = [
+  {
+    id: "LV-401",
+    employee: "Marcus Thorne",
+    dept: "Engineering",
+    type: "Annual Leave",
+    dates: "Dec 12 to Dec 14",
+    days: 3,
+    status: "Approved",
+    reason: "Family travel",
+  },
+  {
+    id: "LV-402",
+    employee: "Nadia Okafor",
+    dept: "Product Design",
+    type: "Annual Leave",
+    dates: "Dec 18 to Dec 20",
+    days: 3,
+    status: "Pending",
+    reason: "Scheduled year-end break",
+  },
+  {
+    id: "LV-403",
+    employee: "Lucas Weber",
+    dept: "Finance",
+    type: "Sick Leave",
+    dates: "Dec 12 to Dec 12",
+    days: 1,
+    status: "Pending",
+    reason: "Medical appointment",
+  },
+  {
+    id: "LV-404",
+    employee: "Devon Brooks",
+    dept: "Operations",
+    type: "Personal Leave",
+    dates: "Nov 24 to Nov 25",
+    days: 2,
+    status: "Declined",
+    reason: "Overlapping release window",
+  },
+];
+
+const INITIAL_NOTIFICATIONS = [
+  {
+    id: "N-1",
+    title: "Leave request submitted",
+    detail: "Nadia Okafor requested Annual Leave (Dec 18 to Dec 20).",
+    time: "14 mins ago",
+    unread: true,
+  },
+  {
+    id: "N-2",
+    title: "Attendance check-in reminder",
+    detail: "1 team member in Finance has not checked in yet.",
+    time: "42 mins ago",
+    unread: true,
+  },
+  {
+    id: "N-3",
+    title: "Sick leave request pending",
+    detail: "Lucas Weber submitted a 1-day Sick Leave request.",
+    time: "1 hour ago",
+    unread: true,
+  },
+  {
+    id: "N-4",
+    title: "Department lead updated",
+    detail: "Engineering roster synced for December cycle.",
+    time: "Yesterday",
+    unread: false,
+  },
+];
+
+const INITIAL_AUDIT_LOGS = [
+  {
+    id: "AUD-904",
+    actor: "Nadia Okafor",
+    module: "Leave",
+    action: "Submitted Annual Leave request LV-402",
+    timestamp: "2026-12-12 09:12",
+  },
+  {
+    id: "AUD-903",
+    actor: "Clara Lindqvist",
+    module: "Attendance",
+    action: "Checked in (On-site)",
+    timestamp: "2026-12-12 08:54",
+  },
+  {
+    id: "AUD-902",
+    actor: "Priya Nair",
+    module: "Employees",
+    action: "Updated department assignment for EMP-1051",
+    timestamp: "2026-12-11 16:40",
+  },
+  {
+    id: "AUD-901",
+    actor: "Hannah Sato",
+    module: "Leave",
+    action: "Approved Annual Leave request LV-401",
+    timestamp: "2026-12-11 14:15",
+  },
+];
+
+const ROLE_META = {
   Admin: {
-    icon: ShieldCheck,
-    desc: 'Provides a role-aware dashboard and workspace view across departments, employee records, attendance, leave, notifications, and audit logs.',
+    user: "Hannah Sato (Admin)",
+    dept: "Workspace Operations",
+    summaryTitle: "Organization Overview",
+    summaryDesc:
+      "Full visibility across all departments, attendance records, leave approvals, and system audit logs.",
+    capabilities: [
+      "Manage all employee and department records",
+      "Review organization-wide attendance and ratios",
+      "Approve or decline leave requests across teams",
+      "Inspect complete chronological audit logs",
+    ],
   },
   HR: {
-    icon: Users,
-    desc: 'Provides a role-aware workspace view for managing employee records, department organization, attendance status, and leave workflows.',
+    user: "Priya Nair (HR)",
+    dept: "People & HR",
+    summaryTitle: "People & Leave Administration",
+    summaryDesc:
+      "Maintain employee directories, monitor attendance compliance, and process incoming leave requests.",
+    capabilities: [
+      "Maintain employee profiles and department assignments",
+      "Monitor daily attendance and absence exceptions",
+      "Process employee leave requests and balances",
+      "Follow HR notifications and record updates",
+    ],
   },
   Manager: {
-    icon: UserCog,
-    desc: 'Provides a role-aware workspace view focused on team attendance visibility, leave request review, and notifications.',
+    user: "Clara Lindqvist (Manager)",
+    dept: "Engineering",
+    summaryTitle: "Engineering Team Workspace",
+    summaryDesc:
+      "Track direct team attendance status and review leave requests for Engineering members.",
+    capabilities: [
+      "View Engineering team attendance status",
+      "Approve or decline direct report leave requests",
+      "Inspect departmental headcount and ratio",
+      "Receive team check-in and leave notifications",
+    ],
   },
   Employee: {
-    icon: User,
-    desc: 'Provides a role-aware workspace view for individual attendance records, leave requests, and personal notifications.',
+    user: "Marcus Thorne (Employee)",
+    dept: "Engineering",
+    summaryTitle: "My Workforce Workspace",
+    summaryDesc:
+      "Check daily attendance status, review personal leave balances, and follow workspace notifications.",
+    capabilities: [
+      "Check in and review personal attendance log",
+      "Submit and track personal leave request status",
+      "View department directory and team leads",
+      "Read personal notifications and updates",
+    ],
   },
 };
 
-const CALENDAR_MONTHS = ['Oct', 'Oct', 'Oct', 'Oct', 'Nov', 'Nov', 'Nov', 'Nov', 'Dec', 'Dec', 'Dec', 'Dec'];
-const CALENDAR_LEAVE_SLOTS = new Set([7, 19, 32, 44, 51]);
+const ROLES = ["Admin", "HR", "Manager", "Employee"];
 
-function TextRepel({ text }) {
-  const containerRef = useRef(null);
-  const letterRefs = useRef([]);
-  const [reducedMotion] = useState(() => {
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-    return false;
-  });
+const MODULE_ITEMS = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "departments", label: "Departments", icon: Building2 },
+  { id: "employees", label: "Employees", icon: Users },
+  { id: "attendance", label: "Attendance", icon: Clock },
+  { id: "leave", label: "Leave", icon: CalendarCheck, badgeType: "leave" },
+  {
+    id: "notifications",
+    label: "Notifications",
+    icon: Bell,
+    badgeType: "notif",
+  },
+  { id: "audit-logs", label: "Audit Logs", icon: History },
+];
 
-  if (reducedMotion) {
-    return <span>{text}</span>;
-  }
+const MODULE_TITLES = {
+  dashboard: "Dashboard",
+  departments: "Departments",
+  employees: "Employees",
+  attendance: "Attendance",
+  leave: "Leave",
+  notifications: "Notifications",
+  "audit-logs": "Audit Logs",
+};
 
-  const chars = Array.from(text);
+const HOW_IT_WORKS_STAGES = [
+  {
+    stage: "Stage 1",
+    stat: "Directory",
+    surface: "#FFFFFF",
+    title: "Organize employee records.",
+    desc: "Establish departments, roles, and employee profiles as the foundation of your workspace.",
+  },
+  {
+    stage: "Stage 2",
+    stat: "Daily Log",
+    surface: "#F6F3ED",
+    title: "Keep attendance information accessible.",
+    desc: "Track daily attendance status across on-site and remote team members without manual spreadsheets.",
+  },
+  {
+    stage: "Stage 3",
+    stat: "Workflow",
+    surface: "#EDF3EE",
+    title: "Manage leave requests.",
+    desc: "Submit, review, and update leave requests with clear status visibility for employees and managers.",
+  },
+  {
+    stage: "Stage 4",
+    stat: "Activity",
+    surface: "#FFFFFF",
+    title: "Stay informed through notifications and audit logs.",
+    desc: "Receive timely updates on workspace changes and review a complete chronological log of actions.",
+  },
+];
 
-  function handleMouseMove(e) {
-    const radius = 100;
-    const strength = 18;
-    letterRefs.current.forEach((el) => {
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = cx - e.clientX;
-      const dy = cy - e.clientY;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < radius && dist > 0) {
-        const force = (1 - dist / radius) * strength;
-        const tx = (dx / dist) * force;
-        const ty = (dy / dist) * force;
-        el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
-      } else {
-        el.style.transform = 'translate3d(0px, 0px, 0)';
-      }
-    });
-  }
-
-  function handleMouseLeave() {
-    letterRefs.current.forEach((el) => {
-      if (el) el.style.transform = 'translate3d(0px, 0px, 0)';
-    });
+function StatusBadge({ status }) {
+  let classes = "bg-[#FFDAD6] text-[#93000A]";
+  if (status === "Present" || status === "Approved") {
+    classes = "bg-[#DCF5E6] text-[#002111]";
+  } else if (status === "Remote") {
+    classes = "bg-[#E4F3FF] text-[#001E2D]";
+  } else if (status === "Pending" || status === "On Leave") {
+    classes = "bg-[#FFDCC0] text-[#2D1600]";
   }
 
   return (
     <span
-      ref={containerRef}
-      aria-label={text}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] leading-[16px] font-medium ${classes}`}
     >
-      {chars.map((ch, idx) =>
-        ch === ' ' ? (
-          <span key={idx} aria-hidden="true" className="inline-block">
-            {'\u00A0'}
-          </span>
-        ) : (
-          <span
-            key={idx}
-            ref={(el) => {
-              letterRefs.current[idx] = el;
-            }}
-            aria-hidden="true"
-            className="inline-block transition-transform duration-150 ease-out will-change-transform"
-          >
-            {ch}
-          </span>
-        )
-      )}
+      {status}
     </span>
   );
 }
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const authPath = isAuthenticated ? '/dashboard' : '/login';
-  const authLabel = isAuthenticated ? 'Open workspace' : 'Sign in';
+  const authPath = isAuthenticated ? "/dashboard" : "/login";
+  const authLabel = isAuthenticated ? "Open workspace" : "Sign in";
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [heroRole, setHeroRole] = useState('HR');
-  const [previewTab, setPreviewTab] = useState('dashboard');
-  const [deptFilter, setDeptFilter] = useState('All');
-  const [calendarReadout, setCalendarReadout] = useState('Dec 12 · Present');
-  const [stackIdx, setStackIdx] = useState(0);
-  const [isSplit, setIsSplit] = useState(true);
-  const [circuitNode, setCircuitNode] = useState('people');
-  const [activeRoleTab, setActiveRoleTab] = useState('Admin');
-  const [detailTab, setDetailTab] = useState('leave');
 
-  const mobileToggleRef = useRef(null);
-  const splitCardRef = useRef(null);
+  // Interactive workspace state
+  const [activeModule, setActiveModule] = useState("dashboard");
+  const [activeRole, setActiveRole] = useState("Admin");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [attFilter, setAttFilter] = useState("All");
+  const [empSearch, setEmpSearch] = useState("");
+  const [empDeptFilter, setEmpDeptFilter] = useState("All");
+  const [selectedEmpId, setSelectedEmpId] = useState(null);
+  const [leaveFilter, setLeaveFilter] = useState("All");
+  const [notifFilter, setNotifFilter] = useState("All");
+  const [auditFilter, setAuditFilter] = useState("All");
 
-  useEffect(() => {
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && mobileMenuOpen) {
-        setMobileMenuOpen(false);
-        mobileToggleRef.current?.focus();
-      }
+  const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
+  const [leaves, setLeaves] = useState(INITIAL_LEAVES);
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
+
+  // Storytelling state
+  const [storyEmpIdx, setStoryEmpIdx] = useState(0);
+  const [storyAttFilter, setStoryAttFilter] = useState("All");
+  const [storyLeaveStatus, setStoryLeaveStatus] = useState("Pending");
+  const [storyLogMode, setStoryLogMode] = useState("notifications");
+  const [sectionRole, setSectionRole] = useState("Admin");
+
+  const pendingLeavesCount = useMemo(
+    () => leaves.filter((l) => l.status === "Pending").length,
+    [leaves],
+  );
+  const unreadNotifsCount = useMemo(
+    () => notifications.filter((n) => n.unread).length,
+    [notifications],
+  );
+
+  const visibleDashboardEmployees = useMemo(() => {
+    if (activeRole === "Manager") {
+      return employees.filter((e) => e.dept === "Engineering");
     }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
-
-  useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !('IntersectionObserver' in window) || !splitCardRef.current) {
-      return;
+    if (activeRole === "Employee") {
+      return employees.filter((e) => e.name === "Marcus Thorne");
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setIsSplit(true);
-          }
-        }
-      },
-      { threshold: 0.35 }
-    );
-    observer.observe(splitCardRef.current);
-    return () => observer.disconnect();
-  }, []);
+    return employees;
+  }, [activeRole, employees]);
 
   const filteredEmployees = useMemo(() => {
-    if (deptFilter === 'All') return FEATURE_EMPLOYEES;
-    return FEATURE_EMPLOYEES.filter((emp) => emp.dept === deptFilter);
-  }, [deptFilter]);
+    const q = empSearch.trim().toLowerCase();
+    return employees.filter((e) => {
+      const matchesDept = empDeptFilter === "All" || e.dept === empDeptFilter;
+      const matchesQ =
+        !q ||
+        e.name.toLowerCase().includes(q) ||
+        e.role.toLowerCase().includes(q) ||
+        e.id.toLowerCase().includes(q);
+      return matchesDept && matchesQ;
+    });
+  }, [employees, empDeptFilter, empSearch]);
 
-  const calendarColumns = useMemo(() => {
-    return Array.from({ length: 12 }, (_, col) =>
-      Array.from({ length: 5 }, (_, row) => {
-        const idx = col * 5 + row;
-        const isLeave = CALENDAR_LEAVE_SLOTS.has(idx);
-        const dayNum = ((col * 5 + row) % 28) + 1;
-        const paddedDay = dayNum < 10 ? `0${dayNum}` : `${dayNum}`;
-        const label = `${CALENDAR_MONTHS[col]} ${paddedDay} · ${isLeave ? 'On leave' : 'Present'}`;
-        return { idx, isLeave, label };
-      })
+  const selectedEmployee = useMemo(
+    () => employees.find((e) => e.id === selectedEmpId) || null,
+    [employees, selectedEmpId],
+  );
+
+  const filteredAttendance = useMemo(() => {
+    if (attFilter === "All") return employees;
+    return employees.filter((e) => e.status === attFilter);
+  }, [employees, attFilter]);
+
+  const filteredLeaves = useMemo(() => {
+    if (leaveFilter === "All") return leaves;
+    return leaves.filter((l) => l.status === leaveFilter);
+  }, [leaves, leaveFilter]);
+
+  const filteredNotifications = useMemo(() => {
+    if (notifFilter === "Unread") return notifications.filter((n) => n.unread);
+    return notifications;
+  }, [notifications, notifFilter]);
+
+  const filteredAuditLogs = useMemo(() => {
+    if (auditFilter === "All") return auditLogs;
+    return auditLogs.filter((a) => a.module === auditFilter);
+  }, [auditLogs, auditFilter]);
+
+  const storyAttendanceList = useMemo(() => {
+    if (storyAttFilter === "All") return INITIAL_EMPLOYEES.slice(1, 6);
+    return INITIAL_EMPLOYEES.filter((e) => e.status === storyAttFilter);
+  }, [storyAttFilter]);
+
+  function handleLeaveAction(id, action) {
+    const req = leaves.find((l) => l.id === id);
+    if (!req) return;
+
+    setLeaves((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, status: action } : l)),
     );
-  }, []);
+    setAuditLogs((prev) => [
+      {
+        id: `AUD-${905 + prev.length}`,
+        actor: ROLE_META[activeRole].user.split(" (")[0],
+        module: "Leave",
+        action: `${action} ${req.type} request ${req.id} for ${req.employee}`,
+        timestamp: "2026-12-12 09:20",
+      },
+      ...prev,
+    ]);
+    setNotifications((prev) => [
+      {
+        id: `N-${prev.length + 1}`,
+        title: `Leave request ${action.toLowerCase()}`,
+        detail: `${req.employee}'s ${req.type} (${req.dates}) was marked ${action}.`,
+        time: "Just now",
+        unread: true,
+      },
+      ...prev,
+    ]);
+  }
 
-  const currentStack = STACK_ITEMS[stackIdx];
-  const StackIcon = currentStack.icon;
-  const activeRoleData = ROLE_DETAILS[activeRoleTab];
-  const RoleDetailIcon = activeRoleData.icon;
-  const activeCircuitInfo = CIRCUIT_INFO[circuitNode];
-  const activeModuleData = MODULE_PREVIEW_DATA[previewTab];
+  function handleResetWorkspace() {
+    setActiveModule("dashboard");
+    setActiveRole("Admin");
+    setSidebarOpen(true);
+    setAttFilter("All");
+    setEmpSearch("");
+    setEmpDeptFilter("All");
+    setSelectedEmpId(null);
+    setLeaveFilter("All");
+    setNotifFilter("All");
+    setAuditFilter("All");
+    setEmployees(INITIAL_EMPLOYEES);
+    setLeaves(INITIAL_LEAVES);
+    setNotifications(INITIAL_NOTIFICATIONS);
+    setAuditLogs(INITIAL_AUDIT_LOGS);
+  }
+
+  function handleSyncRoleToWorkspace(role) {
+    setActiveRole(role);
+    setActiveModule("dashboard");
+    const el = document.getElementById("workspace-preview");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  const roleMeta = ROLE_META[activeRole];
+  const pendingLeaves = leaves.filter((l) => l.status === "Pending");
+  const storyEmp = INITIAL_EMPLOYEES[storyEmpIdx + 1];
+  const sectionRoleMeta = ROLE_META[sectionRole];
 
   return (
-    <div className="lenvora-editorial min-h-screen flex flex-col bg-[#F7F8F5] text-[#202622] antialiased selection:bg-[#EDF3EE] selection:text-[#202622]">
-      {/* 1. Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E1E6E1]">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-[76px] flex items-center justify-between gap-6">
+    <div className="lenvora-landing min-h-screen flex flex-col bg-[#FCF9F3] text-[#1C1C18] antialiased selection:bg-[#D0E4D8] selection:text-[#1C1C18]">
+      {/* Top Navigation Header */}
+      <header className="sticky top-0 z-40 bg-[#FCF9F3] border-b border-[#D8D5CE]">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <a
-            href="#"
-            className="inline-flex items-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+            href="#top"
+            className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] rounded-[4px]"
             aria-label="Lenvora home"
           >
             <img
               src={lenvoraLogo}
               alt="Lenvora Workforce Management"
-              className="h-9 w-auto object-contain"
+              className="h-7 sm:h-8 md:h-9 w-auto max-w-full object-contain"
             />
           </a>
 
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-8"
+          >
             <a
-              href="#product-preview"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-2 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150"
+              href="#workspace-preview"
+              className="text-[14px] leading-[20px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] rounded-[4px]"
             >
               Product
             </a>
             <a
               href="#features"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-2 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150"
+              className="text-[14px] leading-[20px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] rounded-[4px]"
             >
               Features
             </a>
             <a
               href="#how-it-works"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-2 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150"
+              className="text-[14px] leading-[20px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] rounded-[4px]"
             >
               How it works
             </a>
             <a
-              href="#roles"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-2 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150"
+              href="#about"
+              className="text-[14px] leading-[20px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] rounded-[4px]"
             >
-              Roles
+              About
             </a>
           </nav>
 
           <div className="flex items-center gap-2">
             <Link
               to={authPath}
-              className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-[8px] bg-[#4F7560] text-white border border-[#4F7560] hover:opacity-90 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] focus-visible:ring-offset-2 focus-visible:ring-offset-white transition-[opacity,transform] duration-150 ease-out"
+              className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-[6px] bg-white text-[#1C1C18] border border-[#D8D5CE] text-[13px] leading-[18px] font-medium transition-colors duration-150 hover:bg-[#F6F3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626]"
             >
-              <span className="text-[15px] leading-[20px] font-medium">{authLabel}</span>
+              {authLabel}
             </Link>
 
             <button
-              ref={mobileToggleRef}
               type="button"
               aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-menu"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-controls="mobile-nav-panel"
+              aria-label="Toggle navigation menu"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-white text-[#202622] border border-[#E1E6E1] hover:bg-[#F1F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-[6px] bg-white text-[#1C1C18] border border-[#D8D5CE] hover:bg-[#F6F3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626]"
             >
-              {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+              {mobileMenuOpen ? (
+                <X size={20} aria-hidden="true" />
+              ) : (
+                <Menu size={20} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <div id="mobile-menu" className="md:hidden border-t border-[#E1E6E1] bg-white">
-            <nav
-              aria-label="Mobile navigation"
-              className="max-w-[1240px] mx-auto px-4 py-4 flex flex-col gap-1"
-            >
+          <div
+            id="mobile-nav-panel"
+            className="md:hidden border-t border-[#D8D5CE] bg-[#F6F3ED] px-6 py-4"
+          >
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
               <a
-                href="#product-preview"
+                href="#workspace-preview"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-[15px] leading-[20px] font-medium text-[#202622] hover:bg-[#F1F3EE] px-2 min-h-[44px] flex items-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+                className="py-2 text-[14px] leading-[20px] font-medium text-[#1C1C18] hover:text-[#013626]"
               >
                 Product
               </a>
               <a
                 href="#features"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-[15px] leading-[20px] font-medium text-[#202622] hover:bg-[#F1F3EE] px-2 min-h-[44px] flex items-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+                className="py-2 text-[14px] leading-[20px] font-medium text-[#1C1C18] hover:text-[#013626]"
               >
                 Features
               </a>
               <a
                 href="#how-it-works"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-[15px] leading-[20px] font-medium text-[#202622] hover:bg-[#F1F3EE] px-2 min-h-[44px] flex items-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+                className="py-2 text-[14px] leading-[20px] font-medium text-[#1C1C18] hover:text-[#013626]"
               >
                 How it works
               </a>
               <a
-                href="#roles"
+                href="#about"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-[15px] leading-[20px] font-medium text-[#202622] hover:bg-[#F1F3EE] px-2 min-h-[44px] flex items-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+                className="py-2 text-[14px] leading-[20px] font-medium text-[#1C1C18] hover:text-[#013626]"
               >
-                Roles
+                About
               </a>
-              <div className="pt-2 mt-1 border-t border-[#E1E6E1]">
+              <div className="pt-2 border-t border-[#D8D5CE]">
                 <Link
                   to={authPath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[8px] bg-[#4F7560] text-white border border-[#4F7560] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+                  className="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-[6px] bg-[#013626] text-white text-[14px] leading-[20px] font-medium"
                 >
-                  <span className="text-[15px] leading-[20px] font-medium">{authLabel}</span>
+                  {authLabel}
                 </Link>
               </div>
             </nav>
@@ -428,1470 +665,1605 @@ export default function LandingPage() {
         )}
       </header>
 
-      <main className="flex-1">
-        {/* 2. Hero */}
-        <section className="py-12 md:py-16 lg:py-[80px]">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              {/* Left column: copy and CTAs */}
-              <div className="lg:col-span-5 flex flex-col gap-6 items-start">
-                <div className="flex flex-col gap-4">
-                  <h1 className="text-[32px] leading-[38px] tracking-[-0.02em] md:text-[48px] md:leading-[54px] md:tracking-[-0.025em] font-semibold text-[#202622] text-balance">
-                    People, attendance and leave.{' '}
-                    <span className="relative inline-block">
-                      <TextRepel text="One workspace." />
-                      <svg
-                        className="absolute left-0 -bottom-1.5 w-full h-2 text-[#4F7560] pointer-events-none"
-                        viewBox="0 0 220 8"
-                        fill="none"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M2 5.5C58 2 142 2 218 5.5"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                        />
-                      </svg>
+      <main id="top" className="flex-1">
+        {/* Opening Experience: Hero */}
+        <section className="pt-16 pb-12 md:pt-24 md:pb-16">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="max-w-3xl flex flex-col gap-6">
+              <h1 className="text-[32px] leading-[38px] tracking-[-0.8px] md:text-[56px] md:leading-[62px] md:tracking-[-1.4px] font-semibold text-[#1C1C18] text-balance">
+                Your workforce.{" "}
+                <TextRepel
+                  text="Clearly in sync."
+                  className="text-[#013626]"
+                  radius={110}
+                  strength={28}
+                />
+              </h1>
+              <p className="text-[18px] leading-[28px] tracking-[-0.1px] text-[#414944] text-pretty max-w-2xl">
+                Manage employees, departments, attendance and leave through one
+                organized workforce management workspace.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <a
+                  href="#workspace-preview"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#013626] text-white text-[14px] leading-[20px] font-medium transition-colors duration-150 hover:bg-[#1E4D3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3]"
+                >
+                  Explore Lenvora
+                </a>
+                <Link
+                  to={authPath}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-white text-[#1C1C18] border border-[#D8D5CE] text-[14px] leading-[20px] font-medium transition-colors duration-150 hover:bg-[#F6F3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3]"
+                >
+                  {authLabel}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Centrepiece: Interactive Lenvora Application Workspace */}
+        <section id="workspace-preview" className="pb-[96px] scroll-mt-20">
+          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-4">
+            {/* Subtle Label & Workspace Controls Header */}
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-block w-2 h-2 rounded-[4px] bg-[#013626]"
+                aria-hidden="true"
+              />
+              <span className="text-[13px] leading-[18px] font-medium text-[#414944]">
+                Explore the Lenvora workspace
+              </span>
+            </div>
+
+            {/* Interactive Application Shell */}
+            <div className="rounded-[16px] border border-[#D8D5CE] bg-white shadow-sm overflow-hidden">
+              {/* Workspace Top Bar */}
+              <div className="bg-[#F6F3ED] border-b border-[#D8D5CE] px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={sidebarOpen}
+                    aria-controls="workspace-sidebar"
+                    aria-label="Toggle workspace sidebar"
+                    onClick={() => setSidebarOpen((prev) => !prev)}
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-[6px] bg-white text-[#1C1C18] border border-[#D8D5CE] hover:bg-[#F0EEE7] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626]"
+                  >
+                    {sidebarOpen ? (
+                      <PanelLeftClose size={18} aria-hidden="true" />
+                    ) : (
+                      <PanelLeftOpen size={18} aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-1.5 text-[13px] leading-[18px] font-medium">
+                    <span className="text-[#414944]">Lenvora</span>
+                    <span className="text-[#414944]" aria-hidden="true">
+                      /
                     </span>
-                  </h1>
-                  <p className="text-[18px] leading-[28px] font-normal text-[#56615A] max-w-prose text-pretty">
-                    Lenvora helps teams manage employee records, departments, attendance, leave requests and day-to-day workforce activity from one organized place.
-                  </p>
+                    <span className="text-[#1C1C18]">
+                      {MODULE_TITLES[activeModule]}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4">
-                  <Link
-                    to={authPath}
-                    className="inline-flex items-center justify-center min-h-12 px-6 py-2.5 rounded-[8px] bg-[#4F7560] text-white border border-[#4F7560] hover:opacity-90 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F5] transition-[opacity,transform] duration-150 ease-out"
+                {/* Role Preview Switcher & Reset */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    role="tablist"
+                    aria-label="Workspace role preview"
+                    className="inline-flex items-center gap-1 p-1 rounded-[8px] bg-[#F0EEE7] border border-[#D8D5CE]"
                   >
-                    <span className="text-[15px] leading-[20px] font-medium">{authLabel}</span>
-                  </Link>
-                  <a
-                    href="#features"
-                    className="inline-flex items-center justify-center min-h-12 px-6 py-2.5 rounded-[8px] bg-white text-[#202622] border border-[#E1E6E1] hover:bg-[#F1F3EE] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F5] transition-[background-color,transform] duration-150 ease-out"
+                    {ROLES.map((role) => {
+                      const isActive = activeRole === role;
+                      return (
+                        <button
+                          key={role}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setActiveRole(role)}
+                          className={`px-2.5 py-1 rounded-[4px] text-[12px] leading-[16px] tracking-[0.1px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] ${
+                            isActive
+                              ? "bg-white text-[#1C1C18] border border-[#D8D5CE]"
+                              : "text-[#414944] border border-transparent hover:text-[#1C1C18]"
+                          }`}
+                        >
+                          {role}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleResetWorkspace}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-white text-[#1C1C18] border border-[#D8D5CE] text-[12px] leading-[16px] font-medium hover:bg-[#F0EEE7] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626]"
                   >
-                    <span className="text-[15px] leading-[20px] font-medium">Explore features</span>
-                  </a>
+                    <RotateCcw
+                      size={14}
+                      className="text-[#414944]"
+                      aria-hidden="true"
+                    />
+                    <span>Reset</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Right column: layered desktop Lenvora product interface preview */}
-              <div id="product-preview" className="lg:col-span-7 scroll-mt-24">
-                <div className="p-2 bg-[#F1F3EE] border border-[#E1E6E1] rounded-[14px]">
-                  <div className="bg-white border border-[#E1E6E1] rounded-[12px] overflow-hidden shadow-[0_12px_32px_-8px_rgba(32,38,34,0.08)]">
-                    {/* App window top bar */}
-                    <div className="bg-[#F1F3EE] border-b border-[#E1E6E1] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <img
-                          src={lenvoraLogo}
-                          alt="Lenvora"
-                          className="h-5 w-auto object-contain"
-                        />
-                        <span aria-hidden="true" className="text-[#78827B]">
-                          /
-                        </span>
-                        <span className="text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          {heroRole} view
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span className="font-ed-mono text-[12px] leading-[16px] tracking-[0.01em] text-[#56615A] bg-white border border-[#E1E6E1] rounded-[6px] px-2 py-0.5">
-                          Illustrative workspace
-                        </span>
-                      </div>
-                    </div>
+              {/* Workspace Body: Sidebar + Main Content */}
+              <div className="flex flex-col lg:flex-row min-h-[620px]">
+                {sidebarOpen && (
+                  <aside
+                    id="workspace-sidebar"
+                    aria-label="Lenvora workspace navigation"
+                    className="w-full lg:w-60 shrink-0 bg-[#F6F3ED] border-b lg:border-b-0 lg:border-r border-[#D8D5CE] p-4 flex flex-col justify-between gap-6"
+                  >
+                    <nav className="flex flex-row lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+                      {MODULE_ITEMS.map(
+                        ({ id, label, icon: Icon, badgeType }) => {
+                          const isActive = activeModule === id;
+                          const badgeCount =
+                            badgeType === "leave"
+                              ? pendingLeavesCount
+                              : badgeType === "notif"
+                                ? unreadNotifsCount
+                                : 0;
 
-                    {/* App shell: narrow sidebar + central workspace */}
-                    <div className="grid grid-cols-1 sm:grid-cols-12">
-                      {/* Narrow Sidebar */}
-                      <aside
-                        aria-label="Workspace navigation preview"
-                        className="sm:col-span-4 md:col-span-3 bg-[#F7F8F5] border-b sm:border-b-0 sm:border-r border-[#E1E6E1] p-2 flex flex-col justify-between gap-4"
-                      >
-                        <ul
-                          className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-visible"
-                          role="tablist"
-                          aria-label="Workspace modules"
-                        >
-                          {PREVIEW_TABS.map(({ key, label, icon: Icon }) => {
-                            const isActive = previewTab === key;
-                            return (
-                              <li key={key}>
-                                <button
-                                  type="button"
-                                  role="tab"
-                                  aria-selected={isActive}
-                                  onClick={() => setPreviewTab(key)}
-                                  className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-[13px] leading-[18px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150 ${
-                                    isActive
-                                      ? 'bg-[#EDF3EE] text-[#4F7560]'
-                                      : 'text-[#56615A] hover:bg-[#F1F3EE]'
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => setActiveModule(id)}
+                              className={`shrink-0 flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-[13px] leading-[18px] font-medium text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] ${
+                                isActive
+                                  ? "bg-white text-[#1C1C18] border border-[#D8D5CE]"
+                                  : "text-[#414944] border border-transparent hover:bg-[#F0EEE7] hover:text-[#1C1C18]"
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2.5">
+                                <Icon
+                                  size={17}
+                                  strokeWidth={1.75}
+                                  className={
+                                    isActive ? "text-[#013626]" : "text-current"
+                                  }
+                                  aria-hidden="true"
+                                />
+                                <span>{label}</span>
+                              </span>
+                              {badgeCount > 0 && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-[4px] text-[12px] leading-[16px] font-medium tabular-nums ${
+                                    badgeType === "leave"
+                                      ? "bg-[#FFDCC0] text-[#2D1600]"
+                                      : "bg-[#013626] text-white"
                                   }`}
                                 >
-                                  <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
-                                  <span>{label}</span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
+                                  {badgeCount}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        },
+                      )}
+                    </nav>
 
-                        <div className="hidden sm:flex flex-col gap-1 pt-2 border-t border-[#E1E6E1] px-1.5">
-                          <span className="font-ed-mono text-[12px] leading-[16px] tracking-[0.01em] text-[#56615A]">
-                            Role
-                          </span>
-                          <span className="text-[13px] leading-[18px] font-medium text-[#202622]">
-                            {heroRole}
-                          </span>
+                    <div className="hidden lg:flex flex-col gap-1 pt-4 border-t border-[#D8D5CE]">
+                      <span className="text-[12px] leading-[16px] font-medium text-[#414944]">
+                        Previewing as
+                      </span>
+                      <span className="text-[14px] leading-[20px] font-medium text-[#1C1C18]">
+                        {roleMeta.user}
+                      </span>
+                      <span className="text-[13px] leading-[18px] text-[#414944]">
+                        {roleMeta.dept}
+                      </span>
+                    </div>
+                  </aside>
+                )}
+
+                {/* Main Application Viewport */}
+                <div
+                  key={`${activeModule}-${activeRole}`}
+                  className="flex-1 p-6 bg-white panel-enter"
+                >
+                  {activeModule === "dashboard" && (
+                    <div className="flex flex-col gap-6">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8D5CE] pb-4">
+                        <div>
+                          <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                            {roleMeta.summaryTitle}
+                          </h3>
+                          <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                            {roleMeta.summaryDesc}
+                          </p>
                         </div>
-                      </aside>
+                        <span className="font-ll-mono text-[12px] leading-[16px] text-[#414944] bg-[#F6F3ED] border border-[#D8D5CE] px-2.5 py-1 rounded-[4px] self-start sm:self-auto tabular-nums">
+                          Dec 12, 2026
+                        </span>
+                      </div>
 
-                      {/* Central Workspace */}
-                      <div className="sm:col-span-8 md:col-span-9 p-4 flex flex-col gap-4 bg-white">
-                        {previewTab === 'dashboard' ? (
-                          <div className="flex flex-col gap-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E1E6E1]">
-                              <div>
-                                <p className="text-[16px] leading-[24px] tracking-[-0.005em] font-semibold text-[#202622]">
-                                  Operations overview
-                                </p>
-                                <p className="text-[14px] leading-[22px] text-[#56615A]">
-                                  Attendance status and open leave requests
-                                </p>
-                              </div>
-                              <div
-                                className="flex items-center gap-1 bg-[#F7F8F5] border border-[#E1E6E1] rounded-[6px] p-0.5"
-                                role="group"
-                                aria-label="Preview role switcher"
-                              >
-                                {HERO_ROLES.map((role) => {
-                                  const active = heroRole === role;
-                                  return (
-                                    <button
-                                      key={role}
-                                      type="button"
-                                      onClick={() => setHeroRole(role)}
-                                      className={`px-2 py-1 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 ${
-                                        active
-                                          ? 'bg-[#EDF3EE] text-[#4F7560]'
-                                          : 'text-[#56615A] hover:text-[#202622]'
-                                      }`}
-                                    >
-                                      {role}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            {/* Table: Attendance status */}
-                            <div className="border border-[#E1E6E1] rounded-[8px] overflow-x-auto">
-                              <table className="w-full text-left border-collapse">
-                                <thead className="bg-[#F1F3EE] border-b border-[#E1E6E1]">
-                                  <tr>
-                                    <th
-                                      scope="col"
-                                      className="px-3 py-2 text-[13px] leading-[18px] font-medium text-[#56615A]"
-                                    >
-                                      Employee
-                                    </th>
-                                    <th
-                                      scope="col"
-                                      className="px-3 py-2 text-[13px] leading-[18px] font-medium text-[#56615A]"
-                                    >
-                                      Department
-                                    </th>
-                                    <th
-                                      scope="col"
-                                      className="px-3 py-2 text-[13px] leading-[18px] font-medium text-[#56615A]"
-                                    >
-                                      Attendance
-                                    </th>
-                                    <th
-                                      scope="col"
-                                      className="px-3 py-2 text-[13px] leading-[18px] font-medium text-[#56615A] text-right"
-                                    >
-                                      Recorded
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#E1E6E1]">
-                                  <tr>
-                                    <td className="px-3 py-2.5">
-                                      <div className="flex items-center gap-2">
-                                        <span className="w-6 h-6 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                                          EV
-                                        </span>
-                                        <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                          Elena Vance
-                                        </span>
-                                      </div>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-[14px] leading-[22px] text-[#56615A]">
-                                      Operations
-                                    </td>
-                                    <td className="px-3 py-2.5">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                                        Present
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                                      08:54
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td className="px-3 py-2.5">
-                                      <div className="flex items-center gap-2">
-                                        <span className="w-6 h-6 rounded-[6px] bg-[#F1F3EE] border border-[#E1E6E1] text-[#56615A] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                                          MC
-                                        </span>
-                                        <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                          Marcus Chen
-                                        </span>
-                                      </div>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-[14px] leading-[22px] text-[#56615A]">
-                                      Engineering
-                                    </td>
-                                    <td className="px-3 py-2.5">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                                        Present
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                                      09:05
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td className="px-3 py-2.5">
-                                      <div className="flex items-center gap-2">
-                                        <span className="w-6 h-6 rounded-[6px] bg-[#F1F3EE] border border-[#E1E6E1] text-[#56615A] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                                          PN
-                                        </span>
-                                        <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                          Priya Nair
-                                        </span>
-                                      </div>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-[14px] leading-[22px] text-[#56615A]">
-                                      Finance
-                                    </td>
-                                    <td className="px-3 py-2.5">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#F1F3EE] border border-[#E1E6E1] text-[#56615A] text-[13px] leading-[18px] font-medium">
-                                        On leave
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                                      Approved
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td className="px-3 py-2.5">
-                                      <div className="flex items-center gap-2">
-                                        <span className="w-6 h-6 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                                          DO
-                                        </span>
-                                        <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                          David Okafor
-                                        </span>
-                                      </div>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-[14px] leading-[22px] text-[#56615A]">
-                                      People
-                                    </td>
-                                    <td className="px-3 py-2.5">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                                        Present
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                                      09:12
-                                    </td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
-
-                            {/* Recent activity & leave strip */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                              <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[8px] p-3 flex flex-col gap-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[13px] leading-[18px] font-medium text-[#56615A]">
-                                    Leave request
-                                  </span>
-                                  <span className="font-ed-mono text-[12px] text-[#56615A]">
-                                    Dec 18 to 20
-                                  </span>
-                                </div>
-                                <p className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                  Hannah Brooks
-                                </p>
-                                <div className="flex items-center justify-between pt-1 border-t border-[#E1E6E1]">
-                                  <span className="font-ed-mono text-[12px] text-[#56615A]">
-                                    Pending review
-                                  </span>
-                                  <span className="text-[13px] leading-[18px] font-medium text-[#4F7560]">
-                                    Open
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[8px] p-3 flex flex-col gap-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[13px] leading-[18px] font-medium text-[#56615A]">
-                                    Audit log
-                                  </span>
-                                  <span className="font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                                    08:40
-                                  </span>
-                                </div>
-                                <p className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                  Department record updated
-                                </p>
-                                <div className="flex items-center justify-between pt-1 border-t border-[#E1E6E1]">
-                                  <span className="font-ed-mono text-[12px] text-[#56615A]">
-                                    HR role
-                                  </span>
-                                  <span className="text-[13px] leading-[18px] font-medium text-[#56615A]">
-                                    Recorded
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
+                      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+                        {/* Today's Attendance Status */}
+                        <div className="xl:col-span-7 rounded-[8px] border border-[#D8D5CE] bg-[#F6F3ED] p-4 flex flex-col gap-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-[16px] leading-[22px] tracking-[-0.1px] font-medium text-[#1C1C18]">
+                              Today&apos;s Attendance Status
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => setActiveModule("attendance")}
+                              className="text-[12px] leading-[16px] font-medium text-[#013626] hover:underline"
+                            >
+                              View full log
+                            </button>
                           </div>
-                        ) : (
-                          <div className="flex flex-col gap-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E1E6E1]">
-                              <div>
-                                <p className="text-[16px] leading-[24px] tracking-[-0.005em] font-semibold text-[#202622]">
-                                  {activeModuleData?.title}
-                                </p>
-                                <p className="text-[14px] leading-[22px] text-[#56615A]">
-                                  {activeModuleData?.subtitle}
-                                </p>
-                              </div>
-                              <span className="font-ed-mono text-[12px] text-[#56615A]">
-                                Illustrative view
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div className="rounded-[6px] bg-white border border-[#D8D5CE] p-3 flex flex-col gap-0.5">
+                              <span className="text-[12px] leading-[16px] font-medium text-[#414944]">
+                                Present
+                              </span>
+                              <span className="text-[22px] leading-[28px] font-semibold text-[#1C1C18] tabular-nums">
+                                {
+                                  visibleDashboardEmployees.filter(
+                                    (e) => e.status === "Present",
+                                  ).length
+                                }
                               </span>
                             </div>
-                            <div className="border border-[#E1E6E1] rounded-[8px] divide-y divide-[#E1E6E1]">
-                              {activeModuleData?.rows.map((row) => (
+                            <div className="rounded-[6px] bg-white border border-[#D8D5CE] p-3 flex flex-col gap-0.5">
+                              <span className="text-[12px] leading-[16px] font-medium text-[#414944]">
+                                Remote
+                              </span>
+                              <span className="text-[22px] leading-[28px] font-semibold text-[#1C1C18] tabular-nums">
+                                {
+                                  visibleDashboardEmployees.filter(
+                                    (e) => e.status === "Remote",
+                                  ).length
+                                }
+                              </span>
+                            </div>
+                            <div className="rounded-[6px] bg-white border border-[#D8D5CE] p-3 flex flex-col gap-0.5">
+                              <span className="text-[12px] leading-[16px] font-medium text-[#414944]">
+                                On Leave
+                              </span>
+                              <span className="text-[22px] leading-[28px] font-semibold text-[#1C1C18] tabular-nums">
+                                {
+                                  visibleDashboardEmployees.filter(
+                                    (e) => e.status === "On Leave",
+                                  ).length
+                                }
+                              </span>
+                            </div>
+                            <div className="rounded-[6px] bg-white border border-[#D8D5CE] p-3 flex flex-col gap-0.5">
+                              <span className="text-[12px] leading-[16px] font-medium text-[#414944]">
+                                Absent
+                              </span>
+                              <span className="text-[22px] leading-[28px] font-semibold text-[#1C1C18] tabular-nums">
+                                {
+                                  visibleDashboardEmployees.filter(
+                                    (e) => e.status === "Absent",
+                                  ).length
+                                }
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="rounded-[6px] border border-[#D8D5CE] bg-white divide-y divide-[#D8D5CE]">
+                            {visibleDashboardEmployees
+                              .slice(0, 4)
+                              .map((emp) => (
                                 <div
-                                  key={row.primary + row.secondary}
-                                  className="px-3 py-2.5 flex items-center justify-between gap-3"
+                                  key={emp.id}
+                                  className="px-3.5 py-2.5 flex items-center justify-between gap-2"
                                 >
                                   <div className="flex flex-col">
-                                    <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                                      {row.primary}
+                                    <span className="text-[14px] leading-[20px] font-medium text-[#1C1C18]">
+                                      {emp.name}
                                     </span>
-                                    <span className="text-[14px] leading-[22px] text-[#56615A]">
-                                      {row.secondary}
+                                    <span className="text-[13px] leading-[18px] text-[#414944]">
+                                      {emp.dept}
                                     </span>
                                   </div>
-                                  <span className="font-ed-mono text-[12px] text-[#56615A] whitespace-nowrap">
-                                    {row.meta}
-                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="hidden sm:inline font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                      {emp.checkIn}
+                                    </span>
+                                    <StatusBadge status={emp.status} />
+                                  </div>
                                 </div>
                               ))}
+                          </div>
+                        </div>
+
+                        {/* Departmental Ratio */}
+                        <div className="xl:col-span-5 rounded-[8px] border border-[#D8D5CE] bg-[#F6F3ED] p-4 flex flex-col gap-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-[16px] leading-[22px] tracking-[-0.1px] font-medium text-[#1C1C18]">
+                              Departmental Ratio
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => setActiveModule("departments")}
+                              className="text-[12px] leading-[16px] font-medium text-[#013626] hover:underline"
+                            >
+                              All departments
+                            </button>
+                          </div>
+
+                          <div className="flex flex-col gap-3 flex-1 justify-center">
+                            {INITIAL_DEPARTMENTS.map((dept) => (
+                              <div
+                                key={dept.name}
+                                className="flex flex-col gap-1"
+                              >
+                                <div className="flex items-center justify-between text-[12px] leading-[16px]">
+                                  <span className="font-medium text-[#1C1C18]">
+                                    {dept.name}
+                                  </span>
+                                  <span className="font-ll-mono text-[#414944] tabular-nums">
+                                    {dept.count} ({dept.ratio}%)
+                                  </span>
+                                </div>
+                                <div className="w-full h-2 rounded-[4px] bg-[#E5E2DC] overflow-hidden">
+                                  <div
+                                    className="h-full bg-[#1E4D3B] rounded-[4px]"
+                                    style={{ width: `${dept.ratio}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Role-Specific Action Panel */}
+                      <div className="rounded-[8px] border border-[#D8D5CE] bg-[#F6F3ED] p-4 flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="text-[16px] leading-[22px] tracking-[-0.1px] font-medium text-[#1C1C18]">
+                            {activeRole === "Employee"
+                              ? "My Leave Status"
+                              : "Pending Leave Approvals"}
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => setActiveModule("leave")}
+                            className="text-[12px] leading-[16px] font-medium text-[#013626] hover:underline"
+                          >
+                            Open Leave module
+                          </button>
+                        </div>
+
+                        {activeRole === "Employee" ? (
+                          <div className="rounded-[6px] border border-[#D8D5CE] bg-white p-3.5 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <span className="text-[14px] leading-[20px] font-medium text-[#1C1C18]">
+                                LV-401: Annual Leave
+                              </span>
+                              <p className="text-[13px] leading-[18px] text-[#414944]">
+                                Dec 12 to Dec 14 (3 days) · Family travel
+                              </p>
                             </div>
+                            <StatusBadge status="Approved" />
+                          </div>
+                        ) : pendingLeaves.length === 0 ? (
+                          <p className="text-[13px] leading-[18px] text-[#414944] py-2">
+                            All pending leave requests have been reviewed.
+                          </p>
+                        ) : (
+                          <div className="rounded-[6px] border border-[#D8D5CE] bg-white divide-y divide-[#D8D5CE]">
+                            {pendingLeaves.map((req) => (
+                              <div
+                                key={req.id}
+                                className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                              >
+                                <div>
+                                  <span className="text-[14px] leading-[20px] font-medium text-[#1C1C18]">
+                                    {req.employee} · {req.type}
+                                  </span>
+                                  <p className="text-[13px] leading-[18px] text-[#414944]">
+                                    {req.dept} · {req.dates} ({req.days}d)
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleLeaveAction(req.id, "Approved")
+                                    }
+                                    className="px-2.5 py-1 rounded-[6px] bg-[#013626] text-white text-[12px] leading-[16px] font-medium hover:bg-[#1E4D3B]"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleLeaveAction(req.id, "Declined")
+                                    }
+                                    className="px-2.5 py-1 rounded-[6px] bg-white text-[#1C1C18] border border-[#D8D5CE] text-[12px] leading-[16px] font-medium hover:bg-[#F0EEE7]"
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
                     </div>
-                  </div>
+                  )}
+
+                  {activeModule === "departments" && (
+                    <div className="flex flex-col gap-4">
+                      <div className="border-b border-[#D8D5CE] pb-4">
+                        <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                          Departments
+                        </h3>
+                        <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                          Structured departmental teams, leads, and daily
+                          attendance availability.
+                        </p>
+                      </div>
+                      <div className="overflow-x-auto rounded-[8px] border border-[#D8D5CE]">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
+                              <th
+                                scope="col"
+                                className="px-4 py-3 text-[12px] font-medium text-[#414944]"
+                              >
+                                Department
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-3 text-[12px] font-medium text-[#414944]"
+                              >
+                                Lead
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-3 text-[12px] font-medium text-[#414944]"
+                              >
+                                Headcount
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-3 text-[12px] font-medium text-[#414944]"
+                              >
+                                Present Today
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-3 text-[12px] font-medium text-[#414944]"
+                              >
+                                Ratio
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#D8D5CE]">
+                            {INITIAL_DEPARTMENTS.map((d) => (
+                              <tr
+                                key={d.name}
+                                className="hover:bg-[#F6F3ED] transition-colors duration-150"
+                              >
+                                <td className="px-4 py-3 text-[14px] font-medium text-[#1C1C18]">
+                                  {d.name}
+                                </td>
+                                <td className="px-4 py-3 text-[13px] text-[#414944]">
+                                  {d.lead}
+                                </td>
+                                <td className="px-4 py-3 font-ll-mono text-[12px] text-[#1C1C18] tabular-nums">
+                                  {d.count}
+                                </td>
+                                <td className="px-4 py-3 font-ll-mono text-[12px] text-[#1C1C18] tabular-nums">
+                                  {d.present}
+                                </td>
+                                <td className="px-4 py-3 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                  {d.ratio}%
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeModule === "employees" && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8D5CE] pb-4">
+                        <div>
+                          <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                            Employees
+                          </h3>
+                          <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                            Select any employee row to inspect their record
+                            details.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="search"
+                            value={empSearch}
+                            onChange={(e) => setEmpSearch(e.target.value)}
+                            placeholder="Search name or ID..."
+                            aria-label="Search employees"
+                            className="rounded-[6px] border border-[#D8D5CE] bg-white px-3 py-1.5 text-[13px] text-[#1C1C18] focus:border-[#013626] focus:outline-none focus:ring-1 focus:ring-[#013626]"
+                          />
+                          <select
+                            aria-label="Filter by department"
+                            value={empDeptFilter}
+                            onChange={(e) => setEmpDeptFilter(e.target.value)}
+                            className="rounded-[6px] border border-[#D8D5CE] bg-white px-3 py-1.5 text-[13px] text-[#1C1C18] focus:border-[#013626] focus:outline-none focus:ring-1 focus:ring-[#013626]"
+                          >
+                            <option value="All">All departments</option>
+                            {INITIAL_DEPARTMENTS.map((d) => (
+                              <option key={d.name} value={d.name}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-[8px] border border-[#D8D5CE]">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                ID
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Employee
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Department
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Mode
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Status
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#D8D5CE]">
+                            {filteredEmployees.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={5}
+                                  className="px-4 py-6 text-center text-[13px] text-[#414944]"
+                                >
+                                  No employee records match the current filter.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredEmployees.map((e) => (
+                                <tr
+                                  key={e.id}
+                                  onClick={() => setSelectedEmpId(e.id)}
+                                  className={`cursor-pointer hover:bg-[#F6F3ED] transition-colors duration-150 ${
+                                    selectedEmpId === e.id ? "bg-[#F6F3ED]" : ""
+                                  }`}
+                                >
+                                  <td className="px-4 py-2.5 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                    {e.id}
+                                  </td>
+                                  <td className="px-4 py-2.5">
+                                    <div className="text-[14px] font-medium text-[#1C1C18]">
+                                      {e.name}
+                                    </div>
+                                    <div className="text-[13px] text-[#414944]">
+                                      {e.role}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-[13px] text-[#414944]">
+                                    {e.dept}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-[13px] text-[#414944]">
+                                    {e.mode}
+                                  </td>
+                                  <td className="px-4 py-2.5">
+                                    <StatusBadge status={e.status} />
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {selectedEmployee && (
+                        <div className="rounded-[8px] border border-[#D8D5CE] bg-[#F6F3ED] p-4 flex flex-wrap items-center justify-between gap-4">
+                          <div className="flex flex-col gap-1">
+                            <span className="font-ll-mono text-[12px] text-[#013626]">
+                              {selectedEmployee.id}
+                            </span>
+                            <span className="text-[16px] font-medium text-[#1C1C18]">
+                              {selectedEmployee.name} · {selectedEmployee.role}
+                            </span>
+                            <span className="text-[13px] text-[#414944]">
+                              Department: {selectedEmployee.dept} · Reports to:{" "}
+                              {selectedEmployee.manager} · Email:{" "}
+                              {selectedEmployee.email}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedEmpId(null)}
+                            className="px-3 py-1.5 rounded-[6px] bg-white border border-[#D8D5CE] text-[12px] font-medium text-[#1C1C18] hover:bg-[#F0EEE7]"
+                          >
+                            Close record
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {activeModule === "attendance" && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8D5CE] pb-4">
+                        <div>
+                          <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                            Attendance
+                          </h3>
+                          <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                            Daily check-in times and attendance status for
+                            December 12, 2026.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            "All",
+                            "Present",
+                            "Remote",
+                            "On Leave",
+                            "Absent",
+                          ].map((f) => (
+                            <button
+                              key={f}
+                              type="button"
+                              onClick={() => setAttFilter(f)}
+                              className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium transition-colors duration-150 ${
+                                attFilter === f
+                                  ? "bg-[#013626] text-white"
+                                  : "bg-[#F6F3ED] text-[#414944] border border-[#D8D5CE] hover:text-[#1C1C18]"
+                              }`}
+                            >
+                              {f}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-[8px] border border-[#D8D5CE]">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Employee
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Department
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Check-in
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Status
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#D8D5CE]">
+                            {filteredAttendance.map((e) => (
+                              <tr key={e.id} className="hover:bg-[#F6F3ED]">
+                                <td className="px-4 py-2.5 text-[14px] font-medium text-[#1C1C18]">
+                                  {e.name}
+                                </td>
+                                <td className="px-4 py-2.5 text-[13px] text-[#414944]">
+                                  {e.dept}
+                                </td>
+                                <td className="px-4 py-2.5 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                  {e.checkIn}
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  <StatusBadge status={e.status} />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeModule === "leave" && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8D5CE] pb-4">
+                        <div>
+                          <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                            Leave Management
+                          </h3>
+                          <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                            Approve or decline pending requests to see live
+                            updates in Notifications and Audit Logs.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {["All", "Pending", "Approved", "Declined"].map(
+                            (f) => (
+                              <button
+                                key={f}
+                                type="button"
+                                onClick={() => setLeaveFilter(f)}
+                                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium transition-colors duration-150 ${
+                                  leaveFilter === f
+                                    ? "bg-[#013626] text-white"
+                                    : "bg-[#F6F3ED] text-[#414944] border border-[#D8D5CE] hover:text-[#1C1C18]"
+                                }`}
+                              >
+                                {f}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-[8px] border border-[#D8D5CE]">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Request
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Dates
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Status
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Action
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#D8D5CE]">
+                            {filteredLeaves.map((req) => (
+                              <tr key={req.id} className="hover:bg-[#F6F3ED]">
+                                <td className="px-4 py-3">
+                                  <div className="text-[14px] font-medium text-[#1C1C18]">
+                                    {req.employee} · {req.type}
+                                  </div>
+                                  <div className="text-[13px] text-[#414944]">
+                                    {req.dept} · {req.reason}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                  {req.dates} ({req.days}d)
+                                </td>
+                                <td className="px-4 py-3">
+                                  <StatusBadge status={req.status} />
+                                </td>
+                                <td className="px-4 py-3">
+                                  {req.status === "Pending" &&
+                                  activeRole !== "Employee" ? (
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleLeaveAction(req.id, "Approved")
+                                        }
+                                        className="px-2.5 py-1 rounded-[6px] bg-[#013626] text-white text-[12px] font-medium hover:bg-[#1E4D3B]"
+                                      >
+                                        Approve
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleLeaveAction(req.id, "Declined")
+                                        }
+                                        className="px-2.5 py-1 rounded-[6px] bg-white border border-[#D8D5CE] text-[#1C1C18] text-[12px] font-medium hover:bg-[#F0EEE7]"
+                                      >
+                                        Decline
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <span className="text-[12px] font-medium text-[#414944]">
+                                      {req.status === "Pending"
+                                        ? "Awaiting review"
+                                        : "Completed"}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeModule === "notifications" && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8D5CE] pb-4">
+                        <div>
+                          <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                            Notifications
+                          </h3>
+                          <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                            Recent workforce updates and pending action alerts.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setNotifFilter("All")}
+                            className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium ${
+                              notifFilter === "All"
+                                ? "bg-[#013626] text-white"
+                                : "bg-[#F6F3ED] border border-[#D8D5CE] text-[#414944]"
+                            }`}
+                          >
+                            All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setNotifFilter("Unread")}
+                            className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium ${
+                              notifFilter === "Unread"
+                                ? "bg-[#013626] text-white"
+                                : "bg-[#F6F3ED] border border-[#D8D5CE] text-[#414944]"
+                            }`}
+                          >
+                            Unread
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNotifications((prev) =>
+                                prev.map((n) => ({ ...n, unread: false })),
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-[6px] bg-white border border-[#D8D5CE] text-[#1C1C18] text-[12px] font-medium hover:bg-[#F0EEE7]"
+                          >
+                            Mark all read
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="rounded-[8px] border border-[#D8D5CE] divide-y divide-[#D8D5CE]">
+                        {filteredNotifications.length === 0 ? (
+                          <div className="p-6 text-center text-[13px] text-[#414944]">
+                            No unread notifications.
+                          </div>
+                        ) : (
+                          filteredNotifications.map((n) => (
+                            <div
+                              key={n.id}
+                              className={`p-4 flex items-start justify-between gap-4 ${
+                                n.unread ? "bg-[#F6F3ED]" : "bg-white"
+                              }`}
+                            >
+                              <div className="flex items-start gap-3">
+                                <span
+                                  className={`mt-1.5 inline-block w-2 h-2 rounded-[4px] shrink-0 ${
+                                    n.unread ? "bg-[#013626]" : "bg-[#D8D5CE]"
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <div>
+                                  <div className="text-[14px] font-medium text-[#1C1C18]">
+                                    {n.title}
+                                  </div>
+                                  <p className="text-[13px] text-[#414944] mt-0.5">
+                                    {n.detail}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="font-ll-mono text-[12px] text-[#414944] shrink-0 tabular-nums">
+                                {n.time}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeModule === "audit-logs" && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8D5CE] pb-4">
+                        <div>
+                          <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                            Audit Logs
+                          </h3>
+                          <p className="text-[13px] leading-[18px] text-[#414944] mt-0.5">
+                            Chronological record of workspace actions and status
+                            updates.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {["All", "Leave", "Attendance", "Employees"].map(
+                            (f) => (
+                              <button
+                                key={f}
+                                type="button"
+                                onClick={() => setAuditFilter(f)}
+                                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium ${
+                                  auditFilter === f
+                                    ? "bg-[#013626] text-white"
+                                    : "bg-[#F6F3ED] border border-[#D8D5CE] text-[#414944]"
+                                }`}
+                              >
+                                {f}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-[8px] border border-[#D8D5CE]">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Event ID
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Actor
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Module
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Action
+                              </th>
+                              <th
+                                scope="col"
+                                className="px-4 py-2.5 text-[12px] font-medium text-[#414944]"
+                              >
+                                Timestamp
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#D8D5CE]">
+                            {filteredAuditLogs.map((a) => (
+                              <tr key={a.id} className="hover:bg-[#F6F3ED]">
+                                <td className="px-4 py-2.5 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                  {a.id}
+                                </td>
+                                <td className="px-4 py-2.5 text-[14px] font-medium text-[#1C1C18]">
+                                  {a.actor}
+                                </td>
+                                <td className="px-4 py-2.5 text-[12px] font-medium text-[#414944]">
+                                  {a.module}
+                                </td>
+                                <td className="px-4 py-2.5 text-[13px] text-[#1C1C18]">
+                                  {a.action}
+                                </td>
+                                <td className="px-4 py-2.5 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                                  {a.timestamp}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3. Product scope */}
-        <section aria-label="Product scope" className="border-y border-[#E1E6E1] bg-[#F1F3EE]">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <span className="text-[13px] leading-[18px] font-medium text-[#56615A]">
-                Workspace modules
-              </span>
-              <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] leading-[20px] font-medium text-[#202622]">
-                <li>Employee records</li>
-                <li aria-hidden="true" className="text-[#78827B]">
-                  ·
-                </li>
-                <li>Departments</li>
-                <li aria-hidden="true" className="text-[#78827B]">
-                  ·
-                </li>
-                <li>Attendance</li>
-                <li aria-hidden="true" className="text-[#78827B]">
-                  ·
-                </li>
-                <li>Leave</li>
-                <li aria-hidden="true" className="text-[#78827B]">
-                  ·
-                </li>
-                <li>Notifications</li>
-                <li aria-hidden="true" className="text-[#78827B]">
-                  ·
-                </li>
-                <li>Audit logs</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Features: Interactive Editorial Modules */}
-        <section id="features" className="py-16 lg:py-[80px] scroll-mt-20">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-12">
-              <h2 className="text-[28px] leading-[34px] tracking-[-0.015em] md:text-[36px] md:leading-[42px] md:tracking-[-0.02em] font-semibold text-[#202622] text-balance">
-                The everyday work of managing a team,{' '}
-                <span className="relative inline-block px-1">
-                  <span>brought together.</span>
-                  <svg
-                    className="absolute -inset-x-1 -inset-y-0.5 w-[calc(100%+8px)] h-[calc(100%+4px)] text-[#4F7560] pointer-events-none"
-                    viewBox="0 0 240 44"
-                    fill="none"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M8 24C8 10 64 4 126 5C190 6 232 13 232 24C232 35 184 40 120 39C54 38 10 33 10 22"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
+        {/* Modern Interactive Storytelling Sections */}
+        <section
+          id="features"
+          className="py-16 border-t border-[#D8D5CE] bg-[#F6F3ED] scroll-mt-16"
+        >
+          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-16">
+            <div className="max-w-2xl flex flex-col gap-2">
+              <h2 className="text-[28px] leading-[34px] tracking-[-0.5px] md:text-[36px] md:leading-[42px] md:tracking-[-0.8px] font-semibold text-[#1C1C18] text-balance">
+                Built around{" "}
+                <TextRepel
+                  text="daily workforce operations."
+                  radius={100}
+                  strength={20}
+                />
               </h2>
+              <p className="text-[18px] leading-[28px] tracking-[-0.1px] text-[#414944] text-pretty">
+                Each module focuses on one operational responsibility without
+                clutter or unnecessary layers.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Panel 1 (7 cols): Employee records + Department management interactive filter */}
-              <article className="md:col-span-7 bg-white border border-[#E1E6E1] rounded-[10px] p-6 lg:p-8 flex flex-col justify-between gap-6 hover:border-[#4F7560]/40 transition-colors duration-150">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <BadgeCheck size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                      <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                        Employee records
-                      </h3>
+            {/* 1. Employee management */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-5 flex flex-col gap-4">
+                <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                  Employee management
+                </span>
+                <h3 className="text-[28px] leading-[34px] tracking-[-0.5px] font-semibold text-[#1C1C18] text-balance">
+                  Organize employee information and records.
+                </h3>
+                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                  Keep job titles, department assignments, reporting lines, and
+                  employment status in one structured directory. Select a sample
+                  record to inspect its fields.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {["Clara Lindqvist", "Devon Brooks", "Priya Nair"].map(
+                    (name, idx) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setStoryEmpIdx(idx)}
+                        className={`px-3 py-1.5 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 ${
+                          storyEmpIdx === idx
+                            ? "bg-[#013626] text-white"
+                            : "bg-white text-[#1C1C18] border border-[#D8D5CE] hover:bg-[#F0EEE7]"
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+              <div className="lg:col-span-7">
+                <div className="rounded-[12px] border border-[#D8D5CE] bg-white p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8D5CE] pb-4">
+                    <div>
+                      <span className="font-ll-mono text-[12px] text-[#013626]">
+                        {storyEmp.id}
+                      </span>
+                      <h4 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18] mt-0.5">
+                        {storyEmp.name}
+                      </h4>
+                      <p className="text-[13px] leading-[18px] text-[#414944]">
+                        {storyEmp.role}
+                      </p>
                     </div>
-                    <p className="text-[14px] leading-[22px] text-[#56615A]">
-                      Keep employee information organized and accessible to the appropriate roles.
-                    </p>
+                    <StatusBadge status={storyEmp.status} />
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <Network size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                      <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                        Department management
-                      </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                    <div>
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Department
+                      </span>
+                      <p className="text-[14px] font-medium text-[#1C1C18] mt-0.5">
+                        {storyEmp.dept}
+                      </p>
                     </div>
-                    <p className="text-[14px] leading-[22px] text-[#56615A]">
-                      Organize people by department in one place.
-                    </p>
+                    <div>
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Reports to
+                      </span>
+                      <p className="text-[14px] font-medium text-[#1C1C18] mt-0.5">
+                        {storyEmp.manager}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Work mode
+                      </span>
+                      <p className="text-[14px] font-medium text-[#1C1C18] mt-0.5">
+                        {storyEmp.mode}
+                      </p>
+                    </div>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                {/* Interactive department filter + employee list */}
-                <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[8px] overflow-hidden">
-                  <div className="px-3 py-2 bg-[#F1F3EE] border-b border-[#E1E6E1] flex flex-wrap items-center justify-between gap-2">
-                    <div
-                      className="flex flex-wrap items-center gap-1"
-                      role="group"
-                      aria-label="Filter employees by department"
-                    >
-                      {DEPT_FILTERS.map((dept) => {
-                        const active = deptFilter === dept;
-                        return (
-                          <button
-                            key={dept}
-                            type="button"
-                            onClick={() => setDeptFilter(dept)}
-                            className={`px-2.5 py-1 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 ${
-                              active
-                                ? 'bg-[#EDF3EE] text-[#4F7560]'
-                                : 'text-[#56615A] hover:text-[#202622]'
-                            }`}
-                          >
-                            {dept}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <span className="font-ed-mono text-[12px] text-[#56615A]">Illustrative</span>
+            {/* 2. Departments */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 order-2 lg:order-1">
+                <div className="rounded-[12px] border border-[#D8D5CE] bg-white p-6 flex flex-col gap-4">
+                  <div className="flex items-center justify-between border-b border-[#D8D5CE] pb-3">
+                    <span className="text-[16px] leading-[22px] font-medium text-[#1C1C18]">
+                      Department Structure
+                    </span>
+                    <span className="text-[12px] font-medium text-[#414944]">
+                      Sample data
+                    </span>
                   </div>
-                  <div className="divide-y divide-[#E1E6E1] bg-white">
-                    {filteredEmployees.map((emp) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {INITIAL_DEPARTMENTS.slice(0, 4).map((d) => (
                       <div
-                        key={emp.name}
-                        className="px-3.5 py-2.5 flex items-center justify-between gap-2"
+                        key={d.name}
+                        className="p-4 rounded-[8px] bg-[#F6F3ED] border border-[#D8D5CE] flex flex-col gap-1"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`w-7 h-7 rounded-[6px] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0 ${
-                              emp.highlight
-                                ? 'bg-[#EDF3EE] text-[#4F7560]'
-                                : 'bg-[#F1F3EE] border border-[#E1E6E1] text-[#56615A]'
-                            }`}
-                          >
-                            {emp.initials}
+                        <div className="flex items-center justify-between">
+                          <span className="text-[14px] font-medium text-[#1C1C18]">
+                            {d.name}
                           </span>
-                          <div>
-                            <p className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                              {emp.name}
-                            </p>
-                            <p className="text-[14px] leading-[22px] text-[#56615A]">{emp.dept}</p>
-                          </div>
+                          <span className="font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                            {d.count} members
+                          </span>
                         </div>
-                        <span className="font-ed-mono text-[12px] text-[#4F7560] bg-[#EDF3EE] px-2 py-0.5 rounded-[6px]">
-                          Active
+                        <span className="text-[13px] text-[#414944]">
+                          Lead: {d.lead}
                         </span>
                       </div>
                     ))}
                   </div>
                 </div>
-              </article>
+              </div>
+              <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-4">
+                <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                  Departments
+                </span>
+                <h3 className="text-[28px] leading-[34px] tracking-[-0.5px] font-semibold text-[#1C1C18] text-balance">
+                  Keep departmental information structured.
+                </h3>
+                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                  Group teams clearly with assigned department leads, headcount
+                  visibility, and direct filtering across attendance and leave
+                  views.
+                </p>
+              </div>
+            </div>
 
-              {/* Panel 2 (5 cols): Attendance visibility (GitHub Calendar pattern) */}
-              <article className="md:col-span-5 bg-white border border-[#E1E6E1] rounded-[10px] p-6 lg:p-8 flex flex-col justify-between gap-6 hover:border-[#4F7560]/40 transition-colors duration-150">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <CalendarCheck size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                    <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                      Attendance visibility
-                    </h3>
-                  </div>
-                  <p className="text-[14px] leading-[22px] text-[#56615A]">
-                    Review attendance records and status information.
-                  </p>
+            {/* 3. Attendance */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-5 flex flex-col gap-4">
+                <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                  Attendance
+                </span>
+                <h3 className="text-[28px] leading-[34px] tracking-[-0.5px] font-semibold text-[#1C1C18] text-balance">
+                  Review employee attendance and status.
+                </h3>
+                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                  Monitor daily check-ins, remote work statuses, and scheduled
+                  absences in real time. Filter by status below to inspect how
+                  records update.
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {["All", "Present", "Remote", "On Leave"].map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setStoryAttFilter(status)}
+                      className={`px-3 py-1.5 rounded-[6px] text-[12px] font-medium transition-colors duration-150 ${
+                        storyAttFilter === status
+                          ? "bg-[#013626] text-white"
+                          : "bg-white text-[#1C1C18] border border-[#D8D5CE] hover:bg-[#F0EEE7]"
+                      }`}
+                    >
+                      {status}
+                    </button>
+                  ))}
                 </div>
-
-                <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[8px] p-3.5 flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-ed-mono text-[12px] text-[#56615A]">Oct · Nov · Dec</span>
-                    <span className="font-ed-mono text-[12px] text-[#4F7560]">{calendarReadout}</span>
-                  </div>
-                  <div
-                    className="grid grid-cols-12 gap-1"
-                    role="grid"
-                    aria-label="Illustrative attendance calendar"
-                  >
-                    {calendarColumns.map((col, colIdx) => (
-                      <div key={colIdx} className="flex flex-col gap-1">
-                        {col.map((cell) => (
-                          <button
-                            key={cell.idx}
-                            type="button"
-                            aria-label={cell.label}
-                            onMouseEnter={() => setCalendarReadout(cell.label)}
-                            onFocus={() => setCalendarReadout(cell.label)}
-                            className={`w-full h-3.5 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] ${
-                              cell.isLeave
-                                ? 'bg-[#EDF3EE] border border-[#E1E6E1]'
-                                : 'bg-[#4F7560] hover:opacity-85'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between pt-1.5 border-t border-[#E1E6E1]">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 font-ed-mono text-[12px] text-[#56615A]">
-                        <span className="w-2.5 h-2.5 rounded-[3px] bg-[#4F7560] inline-block" />
-                        Present
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-ed-mono text-[12px] text-[#56615A]">
-                        <span className="w-2.5 h-2.5 rounded-[3px] bg-[#EDF3EE] border border-[#E1E6E1] inline-block" />
-                        Leave
-                      </span>
-                    </div>
-                    <span className="font-ed-mono text-[12px] text-[#56615A]">Illustrative</span>
-                  </div>
+              </div>
+              <div className="lg:col-span-7">
+                <div className="rounded-[12px] border border-[#D8D5CE] bg-white overflow-hidden">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F6F3ED] border-b border-[#D8D5CE]">
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-[#414944]">
+                          Employee
+                        </th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-[#414944]">
+                          Check-in
+                        </th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-[#414944]">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#D8D5CE]">
+                      {storyAttendanceList.map((e) => (
+                        <tr key={e.id}>
+                          <td className="px-4 py-2.5 text-[14px] font-medium text-[#1C1C18]">
+                            {e.name}
+                          </td>
+                          <td className="px-4 py-2.5 font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                            {e.checkIn}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <StatusBadge status={e.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </article>
+              </div>
+            </div>
 
-              {/* Panel 3 (5 cols): Leave management (Status Card pattern) */}
-              <article className="md:col-span-5 bg-white border border-[#E1E6E1] rounded-[10px] p-6 lg:p-8 flex flex-col justify-between gap-6 hover:border-[#4F7560]/40 transition-colors duration-150">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <Calendar size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                    <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                      Leave management
-                    </h3>
-                  </div>
-                  <p className="text-[14px] leading-[22px] text-[#56615A]">
-                    Keep leave requests and their status in a shared workflow.
-                  </p>
-                </div>
-
-                {/* Status Card */}
-                <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[8px] p-3.5 flex flex-col gap-3">
-                  <div className="flex items-center justify-between pb-2.5 border-b border-[#E1E6E1]">
-                    <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-[6px] bg-white border border-[#E1E6E1] text-[#56615A] font-ed-mono text-[12px] inline-flex items-center justify-center">
-                        HB
-                      </span>
-                      <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                        Hannah Brooks
-                      </span>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E1E6E1] text-[13px] leading-[18px] font-medium text-[#202622]">
-                      Pending
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 items-center gap-2">
+            {/* 4. Leave management */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 order-2 lg:order-1">
+                <div className="rounded-[12px] border border-[#D8D5CE] bg-white p-6 flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D5CE] pb-3">
                     <div>
-                      <span className="font-ed-mono text-[12px] text-[#56615A] block">From</span>
-                      <span className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622] tabular-nums">
-                        Dec 18
+                      <span className="font-ll-mono text-[12px] text-[#414944]">
+                        LV-402 · Annual Leave
                       </span>
+                      <h4 className="text-[16px] leading-[22px] font-medium text-[#1C1C18] mt-0.5">
+                        Nadia Okafor
+                      </h4>
                     </div>
-                    <div className="flex items-center justify-center text-[#56615A]" aria-hidden="true">
-                      <ArrowRight size={18} strokeWidth={1.75} />
-                    </div>
-                    <div className="text-right">
-                      <span className="font-ed-mono text-[12px] text-[#56615A] block">To</span>
-                      <span className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622] tabular-nums">
-                        Dec 20
+                    <StatusBadge status={storyLeaveStatus} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Dates
                       </span>
+                      <p className="font-ll-mono text-[12px] text-[#1C1C18] mt-0.5 tabular-nums">
+                        Dec 18 to Dec 20 (3 days)
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Department
+                      </span>
+                      <p className="text-[13px] text-[#1C1C18] mt-0.5">
+                        Product Design
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#E1E6E1]">
-                    <span className="text-[14px] leading-[22px] text-[#56615A]">Annual leave</span>
-                    <span className="font-ed-mono text-[12px] text-[#56615A]">Operations</span>
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#D8D5CE]">
+                    <button
+                      type="button"
+                      onClick={() => setStoryLeaveStatus("Approved")}
+                      className="px-3 py-1.5 rounded-[6px] bg-[#013626] text-white text-[12px] font-medium hover:bg-[#1E4D3B]"
+                    >
+                      Approve request
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStoryLeaveStatus("Declined")}
+                      className="px-3 py-1.5 rounded-[6px] bg-white border border-[#D8D5CE] text-[#1C1C18] text-[12px] font-medium hover:bg-[#F0EEE7]"
+                    >
+                      Decline
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStoryLeaveStatus("Pending")}
+                      className="ml-auto text-[12px] font-medium text-[#414944] hover:text-[#1C1C18]"
+                    >
+                      Reset
+                    </button>
                   </div>
                 </div>
-              </article>
+              </div>
+              <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-4">
+                <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                  Leave management
+                </span>
+                <h3 className="text-[28px] leading-[34px] tracking-[-0.5px] font-semibold text-[#1C1C18] text-balance">
+                  Manage leave requests and their status.
+                </h3>
+                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                  Review incoming time-off requests with dates, leave type, and
+                  current approval status in one place. Try approving or
+                  resetting the sample request beside this note.
+                </p>
+              </div>
+            </div>
 
-              {/* Panel 4 (7 cols): Role-aware dashboards & Notifications / Audit logs (Layered Stack) */}
-              <article className="md:col-span-7 bg-[#EDF3EE] border border-[#E1E6E1] rounded-[10px] p-6 lg:p-8 flex flex-col justify-between gap-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                      <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                        Role-aware dashboards
-                      </h3>
-                    </div>
-                    <p className="text-[14px] leading-[22px] text-[#56615A]">
-                      Present relevant areas for Admin, HR, Manager, and Employee users.
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <Bell size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                      <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                        Notifications &amp; audit logs
-                      </h3>
-                    </div>
-                    <p className="text-[14px] leading-[22px] text-[#56615A]">
-                      Follow important updates and retain a record of recorded activity.
-                    </p>
-                  </div>
+            {/* 5. Notifications and audit logs */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-5 flex flex-col gap-4">
+                <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                  Notifications and audit logs
+                </span>
+                <h3 className="text-[28px] leading-[34px] tracking-[-0.5px] font-semibold text-[#1C1C18] text-balance">
+                  Follow updates and maintain a record of activity.
+                </h3>
+                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                  Keep managers and HR aligned with timely notifications while
+                  preserving a chronological audit log of leave decisions and
+                  record updates.
+                </p>
+                <div className="inline-flex items-center gap-1 p-1 rounded-[8px] bg-[#F0EEE7] border border-[#D8D5CE] self-start">
+                  <button
+                    type="button"
+                    onClick={() => setStoryLogMode("notifications")}
+                    className={`px-3 py-1.5 rounded-[4px] text-[12px] font-medium ${
+                      storyLogMode === "notifications"
+                        ? "bg-white text-[#1C1C18] border border-[#D8D5CE]"
+                        : "text-[#414944] border border-transparent hover:text-[#1C1C18]"
+                    }`}
+                  >
+                    Notifications
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStoryLogMode("audit")}
+                    className={`px-3 py-1.5 rounded-[4px] text-[12px] font-medium ${
+                      storyLogMode === "audit"
+                        ? "bg-white text-[#1C1C18] border border-[#D8D5CE]"
+                        : "text-[#414944] border border-transparent hover:text-[#1C1C18]"
+                    }`}
+                  >
+                    Audit Logs
+                  </button>
                 </div>
-
-                {/* Interactive Layered Activity Stack */}
-                <div className="flex flex-col gap-2">
-                  <div className="bg-white border border-[#E1E6E1] rounded-[8px] p-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <StackIcon size={18} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                      <div>
-                        <p className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                          {currentStack.title}
-                        </p>
-                        <p className="font-ed-mono text-[12px] text-[#56615A]">
-                          {currentStack.meta}
-                        </p>
-                      </div>
+              </div>
+              <div className="lg:col-span-7">
+                <div className="rounded-[12px] border border-[#D8D5CE] bg-white p-6">
+                  {storyLogMode === "notifications" ? (
+                    <div className="divide-y divide-[#D8D5CE]">
+                      {INITIAL_NOTIFICATIONS.slice(0, 3).map((n) => (
+                        <div
+                          key={n.id}
+                          className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-4"
+                        >
+                          <div>
+                            <div className="text-[14px] font-medium text-[#1C1C18]">
+                              {n.title}
+                            </div>
+                            <p className="text-[13px] text-[#414944]">
+                              {n.detail}
+                            </p>
+                          </div>
+                          <span className="font-ll-mono text-[12px] text-[#414944] shrink-0 tabular-nums">
+                            {n.time}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                        {currentStack.time}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setStackIdx((prev) => (prev + 1) % STACK_ITEMS.length)}
-                        className="px-2.5 py-1 rounded-[6px] bg-[#F7F8F5] border border-[#E1E6E1] hover:bg-[#F1F3EE] text-[13px] leading-[18px] font-medium text-[#202622] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
-                      >
-                        Next
-                      </button>
+                  ) : (
+                    <div className="divide-y divide-[#D8D5CE]">
+                      {INITIAL_AUDIT_LOGS.slice(0, 3).map((a) => (
+                        <div
+                          key={a.id}
+                          className="py-3 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div>
+                            <span className="font-ll-mono text-[12px] text-[#013626]">
+                              {a.id}
+                            </span>
+                            <span className="text-[13px] text-[#1C1C18] ml-2">
+                              {a.action}
+                            </span>
+                          </div>
+                          <span className="font-ll-mono text-[12px] text-[#414944] tabular-nums">
+                            {a.timestamp}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                  <div
-                    className="mx-2 h-2 bg-white/80 border-x border-b border-[#E1E6E1] rounded-b-[6px]"
-                    aria-hidden="true"
-                  />
+                  )}
                 </div>
-              </article>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 5. How it works (with Scroll Split Card & Circuit Board) */}
+        {/* How It Works: Four-Stage Orbit Card Stack */}
         <section
           id="how-it-works"
-          className="py-16 lg:py-[80px] border-t border-[#E1E6E1] bg-white scroll-mt-20"
+          className="py-16 border-t border-[#D8D5CE] bg-[#FCF9F3] scroll-mt-16 overflow-x-clip"
         >
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-              <div className="max-w-2xl">
-                <h2 className="text-[28px] leading-[34px] tracking-[-0.015em] md:text-[36px] md:leading-[42px] md:tracking-[-0.02em] font-semibold text-[#202622] text-balance">
-                  A clear flow for everyday workforce operations.
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSplit((prev) => !prev)}
-                className="self-start md:self-auto px-3 py-1.5 rounded-[6px] bg-[#F7F8F5] border border-[#E1E6E1] hover:bg-[#F1F3EE] font-ed-mono text-[12px] text-[#56615A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
-              >
-                {isSplit ? 'Split view' : 'Merged view'}
-              </button>
+          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-6">
+            <div className="max-w-2xl flex flex-col gap-2">
+              <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                How it works
+              </span>
+              <h2 className="text-[28px] leading-[34px] tracking-[-0.5px] md:text-[36px] md:leading-[42px] md:tracking-[-0.8px] font-semibold text-[#1C1C18] text-balance">
+                One connected workflow from record to review.
+              </h2>
             </div>
 
-            {/* Scroll Split Card (3 panels) */}
-            <div
-              ref={splitCardRef}
-              className={`grid grid-cols-1 md:grid-cols-3 mb-12 transition-[gap] duration-200 ${
-                isSplit ? 'gap-4' : 'gap-0'
-              }`}
-            >
-              <div
-                className={`bg-[#F7F8F5] border border-[#E1E6E1] p-6 flex flex-col justify-between gap-6 transition-transform duration-200 ${
-                  isSplit ? 'rounded-[10px]' : 'rounded-none md:first:rounded-l-[10px]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <BadgeCheck size={22} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                  <span className="font-ed-mono text-[12px] text-[#56615A]">01</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                    Employee &amp; department records
-                  </h3>
-                  <p className="text-[14px] leading-[22px] text-[#56615A]">
-                    Keep employee profiles and department structure organized for the right roles.
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`bg-[#EDF3EE] border border-[#E1E6E1] p-6 flex flex-col justify-between gap-6 transition-transform duration-200 ${
-                  isSplit ? 'rounded-[10px]' : 'rounded-none'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <CalendarCheck size={22} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                  <span className="font-ed-mono text-[12px] text-[#4F7560]">02</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                    Attendance &amp; leave status
-                  </h3>
-                  <p className="text-[14px] leading-[22px] text-[#56615A]">
-                    Review daily attendance status and leave requests in one shared workflow.
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`bg-[#4F7560] border border-[#4F7560] p-6 flex flex-col justify-between gap-6 transition-transform duration-200 ${
-                  isSplit ? 'rounded-[10px]' : 'rounded-none md:last:rounded-r-[10px]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <History size={22} strokeWidth={1.75} className="text-white" aria-hidden="true" />
-                  <span className="font-ed-mono text-[12px] text-white">03</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-white">
-                    Notifications &amp; audit logs
-                  </h3>
-                  <p className="text-[14px] leading-[22px] text-white opacity-90">
-                    Follow important workspace updates and retain a clear record of activity.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <ol className="grid grid-cols-1 md:grid-cols-4 border-t border-[#E1E6E1] divide-y md:divide-y-0 md:divide-x divide-[#E1E6E1]">
-              <li className="py-6 md:pr-6 flex flex-col gap-2">
-                <span className="font-ed-mono text-[12px] text-[#4F7560]">Step 1</span>
-                <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                  Organize people
-                </h3>
-                <p className="text-[16px] leading-[26px] text-[#56615A]">
-                  Maintain employee and department records.
-                </p>
-              </li>
-              <li className="py-6 md:px-6 flex flex-col gap-2">
-                <span className="font-ed-mono text-[12px] text-[#4F7560]">Step 2</span>
-                <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                  Record attendance
-                </h3>
-                <p className="text-[16px] leading-[26px] text-[#56615A]">
-                  Keep attendance information in one place.
-                </p>
-              </li>
-              <li className="py-6 md:px-6 flex flex-col gap-2">
-                <span className="font-ed-mono text-[12px] text-[#4F7560]">Step 3</span>
-                <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                  Manage leave
-                </h3>
-                <p className="text-[16px] leading-[26px] text-[#56615A]">
-                  Review leave requests and their status.
-                </p>
-              </li>
-              <li className="py-6 md:pl-6 flex flex-col gap-2">
-                <span className="font-ed-mono text-[12px] text-[#4F7560]">Step 4</span>
-                <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                  Stay informed
-                </h3>
-                <p className="text-[16px] leading-[26px] text-[#56615A]">
-                  Follow notifications and audit activity.
-                </p>
-              </li>
-            </ol>
-
-            {/* Circuit Board: how Lenvora modules connect */}
-            <div className="mt-10 bg-[#F7F8F5] circuit-dot-grid border border-[#E1E6E1] rounded-[12px] p-6 flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Share2 size={18} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                  <span className="text-[15px] leading-[20px] font-medium text-[#202622]">
-                    Connected workspace flow
-                  </span>
-                </div>
-                <span className="font-ed-mono text-[12px] text-[#56615A]">Select a module node</span>
-              </div>
-
-              {/* Desktop / Tablet Circuit SVG + Nodes */}
-              <div className="relative w-full overflow-x-auto">
-                <div className="min-w-[640px] relative h-[220px] mx-auto max-w-[920px]">
-                  <svg
-                    className="absolute inset-0 w-full h-full pointer-events-none"
-                    viewBox="0 0 920 220"
-                    fill="none"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M 210 108 H 285 V 56 H 360"
-                      stroke="#E1E6E1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M 210 108 H 285 V 164 H 360"
-                      stroke="#E1E6E1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M 560 56 H 635 V 108 H 710"
-                      stroke="#E1E6E1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M 560 164 H 635 V 108 H 710"
-                      stroke="#E1E6E1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-
-                    <path
-                      className="circuit-trace-pulse"
-                      style={{
-                        opacity: circuitNode === 'people' || circuitNode === 'attendance' ? 1 : 0.2,
-                      }}
-                      d="M 210 108 H 285 V 56 H 360"
-                      stroke="#4F7560"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      className="circuit-trace-pulse"
-                      style={{
-                        opacity: circuitNode === 'people' || circuitNode === 'leave' ? 1 : 0.2,
-                      }}
-                      d="M 210 108 H 285 V 164 H 360"
-                      stroke="#4F7560"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      className="circuit-trace-pulse"
-                      style={{
-                        opacity: circuitNode === 'attendance' || circuitNode === 'activity' ? 1 : 0.2,
-                      }}
-                      d="M 560 56 H 635 V 108 H 710"
-                      stroke="#4F7560"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      className="circuit-trace-pulse"
-                      style={{
-                        opacity: circuitNode === 'leave' || circuitNode === 'activity' ? 1 : 0.2,
-                      }}
-                      d="M 560 164 H 635 V 108 H 710"
-                      stroke="#4F7560"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-
-                  {/* Node 1: People & Depts */}
-                  <button
-                    type="button"
-                    aria-pressed={circuitNode === 'people'}
-                    onClick={() => setCircuitNode('people')}
-                    className={`absolute left-0 top-20 w-[210px] min-h-[56px] px-3.5 py-2.5 rounded-[8px] bg-white border text-left flex items-center gap-2.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150 ${
-                      circuitNode === 'people'
-                        ? 'border-[#4F7560]'
-                        : 'border-[#E1E6E1] hover:border-[#4F7560]'
-                    }`}
-                  >
-                    <span
-                      className={`w-8 h-8 rounded-[6px] text-[#4F7560] inline-flex items-center justify-center shrink-0 ${
-                        circuitNode === 'people' ? 'bg-[#EDF3EE]' : 'bg-[#F1F3EE]'
-                      }`}
-                    >
-                      <BadgeCheck size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                        People &amp; Depts
-                      </span>
-                      <span className="font-ed-mono text-[12px] text-[#56615A]">Records</span>
-                    </span>
-                  </button>
-
-                  {/* Node 2: Attendance */}
-                  <button
-                    type="button"
-                    aria-pressed={circuitNode === 'attendance'}
-                    onClick={() => setCircuitNode('attendance')}
-                    className={`absolute left-[360px] top-7 w-[200px] min-h-[56px] px-3.5 py-2.5 rounded-[8px] bg-white border text-left flex items-center gap-2.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150 ${
-                      circuitNode === 'attendance'
-                        ? 'border-[#4F7560]'
-                        : 'border-[#E1E6E1] hover:border-[#4F7560]'
-                    }`}
-                  >
-                    <span
-                      className={`w-8 h-8 rounded-[6px] text-[#4F7560] inline-flex items-center justify-center shrink-0 ${
-                        circuitNode === 'attendance' ? 'bg-[#EDF3EE]' : 'bg-[#F1F3EE]'
-                      }`}
-                    >
-                      <CalendarCheck size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                        Attendance
-                      </span>
-                      <span className="font-ed-mono text-[12px] text-[#56615A]">Daily status</span>
-                    </span>
-                  </button>
-
-                  {/* Node 3: Leave */}
-                  <button
-                    type="button"
-                    aria-pressed={circuitNode === 'leave'}
-                    onClick={() => setCircuitNode('leave')}
-                    className={`absolute left-[360px] top-[136px] w-[200px] min-h-[56px] px-3.5 py-2.5 rounded-[8px] bg-white border text-left flex items-center gap-2.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150 ${
-                      circuitNode === 'leave'
-                        ? 'border-[#4F7560]'
-                        : 'border-[#E1E6E1] hover:border-[#4F7560]'
-                    }`}
-                  >
-                    <span
-                      className={`w-8 h-8 rounded-[6px] text-[#4F7560] inline-flex items-center justify-center shrink-0 ${
-                        circuitNode === 'leave' ? 'bg-[#EDF3EE]' : 'bg-[#F1F3EE]'
-                      }`}
-                    >
-                      <Calendar size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                        Leave
-                      </span>
-                      <span className="font-ed-mono text-[12px] text-[#56615A]">Requests</span>
-                    </span>
-                  </button>
-
-                  {/* Node 4: Notifications & Logs */}
-                  <button
-                    type="button"
-                    aria-pressed={circuitNode === 'activity'}
-                    onClick={() => setCircuitNode('activity')}
-                    className={`absolute right-0 top-20 w-[210px] min-h-[56px] px-3.5 py-2.5 rounded-[8px] bg-white border text-left flex items-center gap-2.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150 ${
-                      circuitNode === 'activity'
-                        ? 'border-[#4F7560]'
-                        : 'border-[#E1E6E1] hover:border-[#4F7560]'
-                    }`}
-                  >
-                    <span
-                      className={`w-8 h-8 rounded-[6px] text-[#4F7560] inline-flex items-center justify-center shrink-0 ${
-                        circuitNode === 'activity' ? 'bg-[#EDF3EE]' : 'bg-[#F1F3EE]'
-                      }`}
-                    >
-                      <History size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                        Notifications &amp; Logs
-                      </span>
-                      <span className="font-ed-mono text-[12px] text-[#56615A]">
-                        Activity trail
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Accessible text explanation of selected node */}
-              <div className="bg-white border border-[#E1E6E1] rounded-[8px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[14px] leading-[22px] text-[#202622]">{activeCircuitInfo.text}</p>
-                <span className="font-ed-mono text-[12px] text-[#4F7560]">{activeCircuitInfo.tag}</span>
-              </div>
-            </div>
+            <OrbitCardStack
+              items={HOW_IT_WORKS_STAGES}
+              defaultActiveIndex={0}
+              spread={195}
+              lift={30}
+            />
           </div>
         </section>
 
-        {/* 6. Role-based access (Interactive Role Inspector) */}
-        <section id="roles" className="py-16 lg:py-[80px] border-t border-[#E1E6E1] scroll-mt-20">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 flex flex-col gap-4">
-                <h2 className="text-[28px] leading-[34px] tracking-[-0.015em] md:text-[36px] md:leading-[42px] md:tracking-[-0.02em] font-semibold text-[#202622] text-balance">
-                  One workspace, with views for different responsibilities.
-                </h2>
-                <p className="text-[16px] leading-[26px] text-[#56615A] max-w-prose">
-                  Lenvora provides role-aware experiences for Admin, HR, Manager, and Employee users so each person works within the areas relevant to their role.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 bg-white border border-[#E1E6E1] rounded-[10px] overflow-hidden">
-                <div
-                  className="grid grid-cols-4 border-b border-[#E1E6E1] bg-[#F1F3EE]"
-                  role="tablist"
-                  aria-label="Select a role"
-                >
-                  {HERO_ROLES.map((role) => {
-                    const active = activeRoleTab === role;
-                    return (
-                      <button
-                        key={role}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setActiveRoleTab(role)}
-                        className={`py-3 px-2 text-[14px] leading-[20px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] transition-colors duration-150 ${
-                          active
-                            ? 'text-[#4F7560] bg-white border-b-2 border-[#4F7560]'
-                            : 'text-[#56615A] hover:text-[#202622]'
-                        }`}
-                      >
-                        {role}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <RoleDetailIcon size={20} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                      <h3 className="text-[18px] leading-[24px] tracking-[-0.01em] font-semibold text-[#202622]">
-                        {activeRoleTab}
-                      </h3>
-                    </div>
-                    <span className="font-ed-mono text-[12px] text-[#56615A]">Role-aware view</span>
-                  </div>
-                  <p className="text-[16px] leading-[26px] text-[#56615A]">{activeRoleData.desc}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 7. Product detail (Interactive Leave / Attendance Switcher) */}
+        {/* Dedicated Role-Based Experience Section */}
         <section
-          aria-label="Product detail"
-          className="py-16 lg:py-[80px] border-t border-[#E1E6E1] bg-white"
+          id="roles"
+          className="py-16 border-t border-[#D8D5CE] bg-[#F6F3ED] scroll-mt-16"
         >
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-              <div className="max-w-xl flex flex-col gap-2">
-                <h2 className="text-[24px] leading-[30px] tracking-[-0.015em] font-semibold text-[#202622]">
-                  Leave and attendance in one shared workflow
-                </h2>
-                <p className="text-[16px] leading-[26px] text-[#56615A]">
-                  Switch between Leave and Attendance views to inspect how requests, dates, and status records stay organized.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div
-                  className="inline-flex bg-[#F7F8F5] border border-[#E1E6E1] rounded-[6px] p-0.5"
-                  role="tablist"
-                  aria-label="Product detail module"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={detailTab === 'leave'}
-                    onClick={() => setDetailTab('leave')}
-                    className={`px-3 py-1.5 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 ${
-                      detailTab === 'leave'
-                        ? 'bg-[#EDF3EE] text-[#4F7560]'
-                        : 'text-[#56615A] hover:text-[#202622]'
-                    }`}
-                  >
-                    Leave
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={detailTab === 'attendance'}
-                    onClick={() => setDetailTab('attendance')}
-                    className={`px-3 py-1.5 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 ${
-                      detailTab === 'attendance'
-                        ? 'bg-[#EDF3EE] text-[#4F7560]'
-                        : 'text-[#56615A] hover:text-[#202622]'
-                    }`}
-                  >
-                    Attendance
-                  </button>
-                </div>
-                <span className="font-ed-mono text-[12px] text-[#56615A] bg-[#F7F8F5] border border-[#E1E6E1] rounded-[6px] px-2.5 py-1.5">
-                  Illustrative workspace
+          <div className="max-w-7xl mx-auto px-6 flex flex-col gap-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="max-w-2xl flex flex-col gap-2">
+                <span className="text-[12px] leading-[16px] font-medium text-[#013626] uppercase tracking-wider">
+                  Role-based experience
                 </span>
-              </div>
-            </div>
-
-            {detailTab === 'leave' ? (
-              <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[12px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(32,38,34,0.06)]">
-                <div className="bg-[#F1F3EE] border-b border-[#E1E6E1] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Calendar size={18} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                    <span className="text-[15px] leading-[20px] font-medium text-[#202622]">
-                      Leave requests
-                    </span>
-                  </div>
-                  <span className="font-ed-mono text-[12px] text-[#56615A]">Shared workflow</span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-white border-b border-[#E1E6E1]">
-                      <tr>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Employee
-                        </th>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Department
-                        </th>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Leave type
-                        </th>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Dates
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A] text-right"
-                        >
-                          Status
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-[#E1E6E1]">
-                      <tr>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-7 h-7 rounded-[6px] bg-[#F1F3EE] border border-[#E1E6E1] text-[#56615A] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                              HB
-                            </span>
-                            <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                              Hannah Brooks
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#56615A]">
-                          Operations
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#202622]">
-                          Annual leave
-                        </td>
-                        <td className="px-4 py-3.5 font-ed-mono text-[12px] text-[#56615A] whitespace-nowrap tabular-nums">
-                          Dec 18 to Dec 20
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#F1F3EE] border border-[#E1E6E1] text-[#202622] text-[13px] leading-[18px] font-medium">
-                            Pending
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-7 h-7 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                              PN
-                            </span>
-                            <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                              Priya Nair
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#56615A]">
-                          Finance
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#202622]">
-                          Annual leave
-                        </td>
-                        <td className="px-4 py-3.5 font-ed-mono text-[12px] text-[#56615A] whitespace-nowrap tabular-nums">
-                          Dec 11 to Dec 12
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                            Approved
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-7 h-7 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] font-ed-mono text-[12px] inline-flex items-center justify-center shrink-0">
-                              LP
-                            </span>
-                            <span className="text-[14px] leading-[20px] font-medium text-[#202622]">
-                              Liam Patel
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#56615A]">
-                          Engineering
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#202622]">
-                          Sick leave
-                        </td>
-                        <td className="px-4 py-3.5 font-ed-mono text-[12px] text-[#56615A] whitespace-nowrap tabular-nums">
-                          Dec 09
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                            Approved
-                          </span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="bg-[#F1F3EE] border-t border-[#E1E6E1] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <History size={15} strokeWidth={1.75} className="text-[#56615A]" aria-hidden="true" />
-                    <span className="text-[14px] leading-[22px] text-[#56615A]">
-                      Latest recorded activity: Priya Nair leave status updated
-                    </span>
-                  </div>
-                  <span className="font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                    08:45 · Audit Logs
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-[#F7F8F5] border border-[#E1E6E1] rounded-[12px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(32,38,34,0.06)]">
-                <div className="bg-[#F1F3EE] border-b border-[#E1E6E1] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <CalendarCheck size={18} strokeWidth={1.75} className="text-[#4F7560]" aria-hidden="true" />
-                    <span className="text-[15px] leading-[20px] font-medium text-[#202622]">
-                      Attendance records
-                    </span>
-                  </div>
-                  <span className="font-ed-mono text-[12px] text-[#56615A]">Dec 12</span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-white border-b border-[#E1E6E1]">
-                      <tr>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Employee
-                        </th>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Department
-                        </th>
-                        <th scope="col" className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A]">
-                          Status
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-[13px] leading-[18px] font-medium text-[#56615A] text-right"
-                        >
-                          Recorded
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-[#E1E6E1]">
-                      <tr>
-                        <td className="px-4 py-3.5 text-[14px] leading-[20px] font-medium text-[#202622]">
-                          Elena Vance
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#56615A]">
-                          Operations
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                            Present
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                          08:54
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3.5 text-[14px] leading-[20px] font-medium text-[#202622]">
-                          Marcus Chen
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#56615A]">
-                          Engineering
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#EDF3EE] text-[#4F7560] text-[13px] leading-[18px] font-medium">
-                            Present
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                          09:05
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3.5 text-[14px] leading-[20px] font-medium text-[#202622]">
-                          Priya Nair
-                        </td>
-                        <td className="px-4 py-3.5 text-[14px] leading-[22px] text-[#56615A]">
-                          Finance
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#F1F3EE] border border-[#E1E6E1] text-[#56615A] text-[13px] leading-[18px] font-medium">
-                            On leave
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-ed-mono text-[12px] text-[#56615A] tabular-nums">
-                          Approved
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* 8. FAQ */}
-        <section id="faq" className="py-16 lg:py-[80px] border-t border-[#E1E6E1] scroll-mt-20">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-4">
-                <h2 className="text-[28px] leading-[34px] tracking-[-0.015em] md:text-[36px] md:leading-[42px] md:tracking-[-0.02em] font-semibold text-[#202622]">
-                  Questions
+                <h2 className="text-[28px] leading-[34px] tracking-[-0.5px] md:text-[36px] md:leading-[42px] md:tracking-[-0.8px] font-semibold text-[#1C1C18] text-balance">
+                  Focused views for every role in your organization.
                 </h2>
-              </div>
-
-              <div className="lg:col-span-8">
-                <div className="border-t border-[#E1E6E1] divide-y divide-[#E1E6E1]">
-                  <details className="group py-4" open>
-                    <summary className="flex items-center justify-between gap-4 cursor-pointer list-none min-h-[44px] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]">
-                      <span className="text-[16px] leading-[24px] tracking-[-0.005em] font-semibold text-[#202622]">
-                        What does Lenvora help manage?
-                      </span>
-                      <ChevronDown
-                        size={20}
-                        strokeWidth={1.75}
-                        className="text-[#56615A] transition-transform duration-150 group-open:rotate-180 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <div className="pt-2 pb-1 pr-8">
-                      <p className="text-[16px] leading-[26px] text-[#56615A] max-w-prose">
-                        Lenvora helps teams manage employee records, department organization, attendance tracking, leave requests, notifications, and audit logs from one workspace.
-                      </p>
-                    </div>
-                  </details>
-
-                  <details className="group py-4">
-                    <summary className="flex items-center justify-between gap-4 cursor-pointer list-none min-h-[44px] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]">
-                      <span className="text-[16px] leading-[24px] tracking-[-0.005em] font-semibold text-[#202622]">
-                        Which roles can use Lenvora?
-                      </span>
-                      <ChevronDown
-                        size={20}
-                        strokeWidth={1.75}
-                        className="text-[#56615A] transition-transform duration-150 group-open:rotate-180 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <div className="pt-2 pb-1 pr-8">
-                      <p className="text-[16px] leading-[26px] text-[#56615A] max-w-prose">
-                        Lenvora provides role-aware experiences for Admin, HR, Manager, and Employee users.
-                      </p>
-                    </div>
-                  </details>
-
-                  <details className="group py-4">
-                    <summary className="flex items-center justify-between gap-4 cursor-pointer list-none min-h-[44px] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]">
-                      <span className="text-[16px] leading-[24px] tracking-[-0.005em] font-semibold text-[#202622]">
-                        Which workforce modules are included?
-                      </span>
-                      <ChevronDown
-                        size={20}
-                        strokeWidth={1.75}
-                        className="text-[#56615A] transition-transform duration-150 group-open:rotate-180 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <div className="pt-2 pb-1 pr-8">
-                      <p className="text-[16px] leading-[26px] text-[#56615A] max-w-prose">
-                        The workspace includes Dashboard, Departments, Employees, Attendance, Leave, Notifications, and Audit Logs.
-                      </p>
-                    </div>
-                  </details>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 9. Closing CTA */}
-        <section className="py-16 lg:py-[80px] border-t border-[#E1E6E1] bg-[#F1F3EE]">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="flex flex-col gap-2 max-w-2xl">
-                <h2 className="text-[28px] leading-[34px] tracking-[-0.015em] md:text-[36px] md:leading-[42px] md:tracking-[-0.02em] font-semibold text-[#202622] text-balance">
-                  Bring your workforce operations into one place.
-                </h2>
-                <p className="text-[18px] leading-[28px] text-[#56615A]">
-                  Explore the Lenvora workspace for employee records, attendance, leave and team activity.
+                <p className="text-[15px] leading-[22px] text-[#414944] text-pretty">
+                  Switch between Admin, HR, Manager, and Employee to preview the
+                  modules and dashboard summaries relevant to each role.
                 </p>
               </div>
-              <div className="shrink-0">
+
+              <div
+                role="tablist"
+                aria-label="Role-based dashboard experiences"
+                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[8px] bg-[#F0EEE7] border border-[#D8D5CE] self-start"
+              >
+                {ROLES.map((role) => {
+                  const isActive = sectionRole === role;
+                  return (
+                    <button
+                      key={role}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setSectionRole(role)}
+                      className={`px-4 py-2 rounded-[4px] text-[13px] leading-[18px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] ${
+                        isActive
+                          ? "bg-white text-[#1C1C18] border border-[#D8D5CE]"
+                          : "text-[#414944] border border-transparent hover:text-[#1C1C18]"
+                      }`}
+                    >
+                      {role}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-[12px] border border-[#D8D5CE] bg-white p-6 md:p-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-5 flex flex-col gap-4">
+                  <span className="text-[12px] font-medium text-[#013626]">
+                    {sectionRole} view
+                  </span>
+                  <h3 className="text-[22px] leading-[28px] tracking-[-0.3px] font-semibold text-[#1C1C18]">
+                    {sectionRoleMeta.summaryTitle}
+                  </h3>
+                  <p className="text-[15px] leading-[22px] text-[#414944]">
+                    {sectionRoleMeta.summaryDesc}
+                  </p>
+                  <ul className="flex flex-col gap-2 pt-1">
+                    {sectionRoleMeta.capabilities.map((cap) => (
+                      <li
+                        key={cap}
+                        className="flex items-start gap-2 text-[13px] leading-[18px] text-[#1C1C18]"
+                      >
+                        <Check
+                          size={16}
+                          strokeWidth={2}
+                          className="text-[#013626] mt-0.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{cap}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSyncRoleToWorkspace(sectionRole)}
+                      className="px-4 py-2 rounded-[6px] bg-[#013626] text-white text-[13px] font-medium hover:bg-[#1E4D3B] transition-colors duration-150"
+                    >
+                      Preview {sectionRole} in workspace
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 rounded-[8px] border border-[#D8D5CE] bg-[#F6F3ED] p-4 flex flex-col gap-2">
+                  <div className="flex items-center justify-between border-b border-[#D8D5CE] pb-2">
+                    <span className="text-[14px] font-medium text-[#1C1C18]">
+                      {sectionRoleMeta.user}
+                    </span>
+                    <span className="text-[12px] font-medium text-[#414944]">
+                      {sectionRoleMeta.dept}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="rounded-[6px] bg-white border border-[#D8D5CE] p-3">
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Primary focus
+                      </span>
+                      <p className="text-[14px] font-medium text-[#1C1C18] mt-1">
+                        {sectionRole === "Employee"
+                          ? "Personal attendance & leave"
+                          : sectionRole === "Manager"
+                            ? "Engineering team status"
+                            : sectionRole === "HR"
+                              ? "Directory & leave queue"
+                              : "Organization-wide workspace"}
+                      </p>
+                    </div>
+                    <div className="rounded-[6px] bg-white border border-[#D8D5CE] p-3">
+                      <span className="text-[12px] font-medium text-[#414944]">
+                        Active modules
+                      </span>
+                      <p className="text-[14px] font-medium text-[#1C1C18] mt-1">
+                        {sectionRole === "Employee"
+                          ? "Dashboard, Attendance, Leave, Notifications"
+                          : "Dashboard, Departments, Employees, Attendance, Leave, Audit Logs"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* About & Final CTA */}
+        <section
+          id="about"
+          className="py-[96px] border-t border-[#D8D5CE] bg-[#FCF9F3] scroll-mt-16"
+        >
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="max-w-2xl flex flex-col gap-6">
+              <h2 className="text-[28px] leading-[34px] tracking-[-0.5px] md:text-[36px] md:leading-[42px] md:tracking-[-0.8px] font-semibold text-[#1C1C18] text-balance">
+                A clearer way to manage{" "}
+                <TextRepel
+                  text="everyday workforce operations."
+                  className="text-[#013626]"
+                  radius={100}
+                  strength={20}
+                />
+              </h2>
+              <p className="text-[18px] leading-[28px] tracking-[-0.1px] text-[#414944] text-pretty">
+                Explore Lenvora and bring your workforce activities into one
+                organized workspace.
+              </p>
+              <div>
                 <Link
                   to={authPath}
-                  className="inline-flex items-center justify-center min-h-12 px-6 py-2.5 rounded-[8px] bg-[#4F7560] text-white border border-[#4F7560] hover:opacity-90 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F1F3EE] transition-[opacity,transform] duration-150 ease-out"
+                  className="inline-flex items-center justify-center px-6 py-3 rounded-[6px] bg-[#013626] text-white text-[14px] leading-[20px] font-medium transition-colors duration-150 hover:bg-[#1E4D3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013626] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F3]"
                 >
-                  <span className="text-[15px] leading-[20px] font-medium">{authLabel}</span>
+                  {authLabel}
                 </Link>
               </div>
             </div>
@@ -1899,52 +2271,52 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* 10. Footer */}
-      <footer className="bg-white border-t border-[#E1E6E1]">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <a
-              href="#"
-              className="inline-flex items-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
-              aria-label="Lenvora home"
-            >
-              <img
-                src={lenvoraLogo}
-                alt="Lenvora"
-                className="h-7 w-auto object-contain"
-              />
-            </a>
-            <span className="text-[14px] leading-[22px] text-[#56615A]">© 2026 Lenvora</span>
-          </div>
+      {/* Footer */}
+      <footer className="border-t border-[#D8D5CE] bg-[#F6F3ED] py-8">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <a
+            href="#top"
+            className="inline-flex items-center"
+            aria-label="Lenvora home"
+          >
+            <img
+              src={lenvoraLogo}
+              alt="Lenvora"
+              className="h-6 sm:h-7 w-auto max-w-full object-contain"
+            />
+          </a>
 
-          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-6"
+          >
             <a
-              href="#product-preview"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+              href="#workspace-preview"
+              className="text-[13px] leading-[18px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150"
             >
               Product
             </a>
             <a
               href="#features"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+              className="text-[13px] leading-[18px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150"
             >
               Features
             </a>
             <Link
               to={authPath}
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+              className="text-[13px] leading-[18px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150"
             >
               {authLabel}
             </Link>
             <Link
               to="/privacy"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+              className="text-[13px] leading-[18px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150"
             >
               Privacy Policy
             </Link>
             <Link
               to="/terms"
-              className="text-[14px] leading-[20px] font-medium text-[#56615A] hover:text-[#202622] py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#789B84]"
+              className="text-[13px] leading-[18px] font-medium text-[#414944] hover:text-[#1C1C18] transition-colors duration-150"
             >
               Terms and Conditions
             </Link>

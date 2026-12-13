@@ -10,7 +10,7 @@ export default function TermsPage() {
           <img
             src={lenvoraLogo}
             alt="Lenvora Workforce Management"
-            className="h-8 w-auto object-contain"
+            className="h-7 sm:h-8 w-auto max-w-full object-contain"
           />
         </Link>
         <Link

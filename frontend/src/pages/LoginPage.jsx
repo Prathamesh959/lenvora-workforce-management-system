@@ -46,7 +46,7 @@ export default function LoginPage() {
           <img
             src={lenvoraLogo}
             alt="Lenvora Workforce Management"
-            className="h-8 w-auto object-contain"
+            className="h-7 sm:h-8 w-auto max-w-full object-contain"
           />
         </Link>
         <span className="text-xs font-medium text-[#667085]">
@@ -62,7 +62,7 @@ export default function LoginPage() {
                 <img
                   src={lenvoraLogo}
                   alt="Lenvora"
-                  className="h-11 w-auto object-contain"
+                  className="h-9 sm:h-10 w-auto max-w-full object-contain"
                 />
               </div>
               <h1 className="text-2xl font-bold text-[#172033] tracking-tight">

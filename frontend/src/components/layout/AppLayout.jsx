@@ -171,7 +171,7 @@ export default function AppLayout() {
               <img
                 src={lenvoraLogo}
                 alt="Lenvora Workforce Management"
-                className="h-9 w-auto object-contain"
+                className="h-7 sm:h-8 w-auto max-w-[160px] object-contain"
               />
             </Link>
             <button
