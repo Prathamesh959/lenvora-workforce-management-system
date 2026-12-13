@@ -42,7 +42,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[#f7f8fa] text-[#172033]">
       <header className="w-full border-b border-[#e2e6ed] bg-white py-3 px-6 flex items-center justify-between">
-        <Link to="/login" className="flex items-center">
+        <Link to="/" className="flex items-center">
           <img
             src={lenvoraLogo}
             alt="Lenvora Workforce Management"
