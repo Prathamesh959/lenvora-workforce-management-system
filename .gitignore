@@ -18,3 +18,9 @@ npm-debug.log*
 
 # IDE
 .vscode/
+
+# Firebase & local/agent artifacts
+.firebase/
+**/.firebase/
+database-backup/
+.agents/
