@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Bell,
@@ -11,6 +11,8 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Pause,
+  Play,
   RotateCcw,
   Users,
   X,
@@ -392,6 +394,49 @@ function StatusBadge({ status }) {
   );
 }
 
+function ProductVideo() {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const Icon = playing ? Pause : Play;
+
+  function togglePlayback() {
+    const video = videoRef.current;
+    if (video.paused) {
+      video.play().catch(() => setPlaying(false));
+    } else {
+      video.pause();
+    }
+  }
+
+  return (
+    <div className="relative aspect-video overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-black/10">
+      <video
+        ref={videoRef}
+        className="size-full"
+        aria-label="Lenvora product overview"
+        src="/Lenvora-Product-Explainer.mp4"
+        poster="/Lenvora-Thumbnail.png"
+        autoPlay
+        muted
+        loop
+        playsInline
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      >
+        <track kind="captions" src="/Lenvora-Subtitles.vtt" srcLang="en" label="English" />
+      </video>
+      <button
+        type="button"
+        aria-label={playing ? "Pause Lenvora product overview" : "Play Lenvora product overview"}
+        onClick={togglePlayback}
+        className="absolute bottom-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-[#013626]/85 text-white shadow-md transition-colors hover:bg-[#013626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        <Icon aria-hidden="true" size={18} fill="currentColor" />
+      </button>
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const authPath = isAuthenticated ? "/dashboard" : "/login";
@@ -661,7 +706,7 @@ export default function LandingPage() {
       <main id="top" className="flex-1">
         {/* Opening Experience: Hero */}
         <section className="pt-12 pb-10 sm:pt-16 sm:pb-12 md:pt-24 md:pb-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto grid items-center gap-8 px-4 sm:px-6 lg:grid-cols-2 xl:gap-12">
             <div className="max-w-3xl flex flex-col gap-6">
               <h1 className="text-[32px] leading-[38px] tracking-[-0.8px] md:text-[56px] md:leading-[62px] md:tracking-[-1.4px] font-semibold text-[#1C1C18] text-balance">
                 Your workforce.{" "}
@@ -697,6 +742,7 @@ export default function LandingPage() {
                 </Link>
               </div>
             </div>
+            <ProductVideo />
           </div>
         </section>
 
