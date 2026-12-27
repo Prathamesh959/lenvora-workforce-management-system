@@ -396,8 +396,30 @@ function StatusBadge({ status }) {
 
 function ProductVideo() {
   const videoRef = useRef(null);
+  const dialogRef = useRef(null);
+  const playerRef = useRef(null);
+  const resumePreview = useRef(false);
   const [playing, setPlaying] = useState(false);
   const Icon = playing ? Pause : Play;
+
+  function openPlayer() {
+    const preview = videoRef.current;
+    resumePreview.current = !preview.paused;
+    preview.pause();
+    dialogRef.current.showModal();
+    const player = playerRef.current;
+    player.currentTime = 0;
+    player.muted = false;
+    // Native controls remain available if the browser blocks playback.
+    player.play().catch(() => {});
+  }
+
+  function handleClose() {
+    playerRef.current.pause();
+    if (resumePreview.current) {
+      videoRef.current.play().catch(() => setPlaying(false));
+    }
+  }
 
   function togglePlayback() {
     const video = videoRef.current;
@@ -427,12 +449,47 @@ function ProductVideo() {
       </video>
       <button
         type="button"
+        aria-label="Watch full Lenvora video with sound"
+        aria-haspopup="dialog"
+        onClick={openPlayer}
+        className="absolute inset-0 cursor-pointer rounded-2xl focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-[#013626]"
+      />
+      <button
+        type="button"
         aria-label={playing ? "Pause Lenvora product overview" : "Play Lenvora product overview"}
         onClick={togglePlayback}
         className="absolute bottom-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-[#013626]/85 text-white shadow-md transition-colors hover:bg-[#013626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <Icon aria-hidden="true" size={18} fill="currentColor" />
       </button>
+      <dialog
+        ref={dialogRef}
+        aria-label="Lenvora product overview"
+        onClose={handleClose}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+        className="fixed inset-0 m-auto w-[min(94vw,1120px,calc((100dvh-112px)*16/9))] max-w-none overflow-visible rounded-xl bg-black p-0 shadow-2xl backdrop:bg-black/80"
+      >
+        <button
+          type="button"
+          aria-label="Close video"
+          onClick={() => dialogRef.current.close()}
+          className="absolute right-0 bottom-full mb-2 grid size-11 cursor-pointer place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+        >
+          <X aria-hidden="true" size={22} />
+        </button>
+        <video
+          ref={playerRef}
+          className="aspect-video w-full rounded-xl"
+          src="/Lenvora-Product-Explainer.mp4"
+          preload="none"
+          controls
+          playsInline
+        >
+          <track kind="captions" src="/Lenvora-Subtitles.vtt" srcLang="en" label="English" />
+        </video>
+      </dialog>
     </div>
   );
 }
